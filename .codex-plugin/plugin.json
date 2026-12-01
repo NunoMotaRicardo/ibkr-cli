@@ -1,0 +1,43 @@
+{
+  "name": "ibkr-cli",
+  "version": "0.3.0",
+  "description": "Interactive Brokers CLI and skill for AI agents: token-lean positions, quotes, options, screeners, alerts, and order instructions.",
+  "author": {
+    "name": "NunoMotaRicardo",
+    "url": "https://github.com/NunoMotaRicardo"
+  },
+  "homepage": "https://github.com/NunoMotaRicardo/ibkr-cli",
+  "repository": "https://github.com/NunoMotaRicardo/ibkr-cli",
+  "license": "MIT",
+  "keywords": [
+    "ibkr",
+    "interactive-brokers",
+    "trading",
+    "mcp",
+    "cli",
+    "finance"
+  ],
+  "skills": "./skills/",
+  "hooks": {},
+  "interface": {
+    "displayName": "IBKR CLI",
+    "shortDescription": "Token-lean Go CLI and skill for Interactive Brokers MCP",
+    "longDescription": "Query Interactive Brokers positions, balances, quotes, price history, option chains, futures, screeners, earnings, alerts, watchlists, and order instructions through the token-lean ibkr CLI with guided OAuth connect and safety gates.",
+    "developerName": "NunoMotaRicardo",
+    "category": "Finance",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Show my IBKR positions and cash balances",
+      "Look up AAPL option expirations and chain on IBKR",
+      "Create an IBKR price alert for AAPL above 250"
+    ],
+    "websiteURL": "https://github.com/NunoMotaRicardo/ibkr-cli",
+    "brandColor": "#F59E0B",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.png"
+  }
+}

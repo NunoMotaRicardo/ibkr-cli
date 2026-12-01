@@ -7,6 +7,17 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+- Dedicated Core agent plugin manifests: `.antigravity-plugin/plugin.json` (with `displayName`, `logo`, and `suggestedPrompts`) and `.codex-plugin/plugin.json` (with Codex `interface`, `composerIcon`, and `logo`).
+- Enriched `.cursor-plugin/plugin.json` with `displayName`, `category`, and `logo`.
+- NMR family logo assets (`assets/icon.svg` and `assets/logo.png`).
+- JSON, manifest-name, and logo asset validation in `scripts/check-versions.sh`.
+
+### Removed
+- Root `plugin.json` (replaced by `.antigravity-plugin/plugin.json` so Antigravity loads the dedicated manifest natively; Copilot CLI uses `.claude-plugin/plugin.json`).
+
 ## [0.2.2] - 2026-11-22
 
 ### Fixed
@@ -35,7 +46,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 - `ibkr tools --diff` / `--snapshot` against `specs/provider/tools-snapshot.json`; `ibkr version --check`.
 - Agent Skill `skills/ibkr` and plugin manifests for Claude Code, Cursor, Gemini CLI and Codex-compatible tools.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.1.0...v0.2.0

@@ -1,0 +1,18 @@
+{
+  "name": "ibkr-cli",
+  "displayName": "IBKR CLI",
+  "version": "0.3.0",
+  "description": "Interactive Brokers CLI and skill for AI agents: token-lean positions, quotes, options, screeners, alerts, and order instructions.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Show my IBKR positions and cash balances",
+    "Look up AAPL option expirations and chain on IBKR",
+    "Create an IBKR price alert for AAPL above 250"
+  ],
+  "author": {
+    "name": "NunoMotaRicardo",
+    "url": "https://github.com/NunoMotaRicardo"
+  },
+  "homepage": "https://github.com/NunoMotaRicardo/ibkr-cli",
+  "repository": "https://github.com/NunoMotaRicardo/ibkr-cli"
+}

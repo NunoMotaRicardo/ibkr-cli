@@ -7,7 +7,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO_URL="https://github.com/NunoMotaRicardo/ibkr-cli"
-MANIFESTS=(plugin.json .claude-plugin/plugin.json .cursor-plugin/plugin.json gemini-extension.json)
+MANIFESTS=(
+  .antigravity-plugin/plugin.json
+  .claude-plugin/plugin.json
+  .codex-plugin/plugin.json
+  .cursor-plugin/plugin.json
+  gemini-extension.json
+)
 
 new="${1:-}"
 if [[ ! "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

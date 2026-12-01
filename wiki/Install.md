@@ -49,6 +49,10 @@ The skill in `skills/ibkr/` teaches AI agents to use `ibkr` instead of loading 4
   ```bash
   gemini extensions install https://github.com/NunoMotaRicardo/ibkr-cli
   ```
-- **Antigravity / other Agent Skills tools**: install from `https://github.com/NunoMotaRicardo/ibkr-cli`, or copy `skills/ibkr/` into your agent's skills directory.
+- **Antigravity**:
+  ```bash
+  agy plugin install https://github.com/NunoMotaRicardo/ibkr-cli
+  ```
+- **Other Agent Skills tools**: copy `skills/ibkr/` into your agent's skills directory.
 
 Next: [Using with agents](Using-with-agents.md).

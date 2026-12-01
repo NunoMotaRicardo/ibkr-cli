@@ -35,7 +35,7 @@ Dependency rule: `cmd -> cli -> mcp -> auth -> secrets/config` (see `specs/layer
 - Every user-visible change adds a `CHANGELOG.md` entry under Unreleased and bumps the version at release time. Never hand-edit versions: run `scripts/release.sh X.Y.Z` (updates all manifests and the CHANGELOG, tags, does not push). Rules: new provider tool -> minor; curated output change -> minor; fix -> patch; breaking flag/exit-code change -> major (minor while 0.x).
 - Provider update routine: `docs/plans/provider-sync.md` (`ibkr whats-new`, `ibkr tools --diff`, adjust, update `specs/provider/compatibility.md`, release).
 - Behaviour changes update `specs/` and `wiki/` in the same change. Key decisions are ADRs in `docs/architecture/adr/`.
-- Manifests: `plugin.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json` (name `ibkr-cli`, one shared version; no MCP server registration).
+- Manifests: `.antigravity-plugin/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json` (name `ibkr-cli`, one shared version; no root `plugin.json`; no MCP server registration).
 - Skill folder name == frontmatter `name`; keep `SKILL.md` under 100 lines.
 - Commits: conventional style, branch `main`.
 
