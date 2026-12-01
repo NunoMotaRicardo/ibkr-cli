@@ -1,6 +1,6 @@
 {
   "name": "ibkr-cli",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Interactive Brokers CLI and skill for AI agents: token-lean positions, quotes, options, screeners, alerts, and order instructions.",
   "author": {
     "name": "NunoMotaRicardo",
