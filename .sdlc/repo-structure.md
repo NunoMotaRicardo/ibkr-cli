@@ -27,7 +27,7 @@ Dependency rule: each layer imports only layers below it; `internal/testfake` is
 - Application code: `cmd/` and `internal/`
 - Tests: next to the code as `*_test.go` (table-driven); `internal/testfake` provides httptest fakes of the MCP server and the OAuth server (no network).
 - Specs, planning docs and user docs: see **Folders** above.
-- Skill: `skills/ibkr/` (`SKILL.md` + `references/commands.md`)
+- Skill: `skills/ibkr/` (`SKILL.md` + `references/commands.md`). Assets: `assets/` (`icon.svg`, `logo.png`). Manifests: `.antigravity-plugin/`, `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `gemini-extension.json`.
 - Release tooling: `scripts/release.sh`, `scripts/check-versions.sh`, `.goreleaser.yaml`, `CHANGELOG.md`
 - Data at rest: none in the repo. At runtime: credentials (keyring or `credentials.json`, 0600) in the user config dir, tool cache in the user cache dir.
 

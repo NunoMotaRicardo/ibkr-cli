@@ -10,7 +10,8 @@
    - **GitHub Copilot CLI**: `copilot plugin marketplace add NunoMotaRicardo/nmr-plugins` then `copilot plugin install ibkr-cli@nmr-plugins`
    - **Cursor**: add `NunoMotaRicardo/nmr-plugins` as a marketplace and install `ibkr-cli`
    - **Gemini CLI**: `gemini extensions install https://github.com/NunoMotaRicardo/ibkr-cli`
-   - **Antigravity / manual**: install from `https://github.com/NunoMotaRicardo/ibkr-cli` or copy `skills/ibkr/` into your agent's skills folder.
+   - **Antigravity**: `agy plugin install https://github.com/NunoMotaRicardo/ibkr-cli`
+   - **Other Agent Skills tools**: copy `skills/ibkr/` into your agent's skills folder.
 
 ## How to use it
 
