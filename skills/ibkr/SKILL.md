@@ -27,9 +27,9 @@ description: Use for Interactive Brokers (IBKR) tasks through the `ibkr` CLI - a
 ibkr status                              connection, scopes, expiry, flow type
 ibkr positions | balances | account      holdings, cash, summary
 ibkr orders [--completed] | trades --period 7d
-ibkr futures <underlying_id>; ibkr screener asset-classes
+ibkr futures <underlying_id>; ibkr company <id>; ibkr screener asset-classes
 ibkr search AAPL                         find contract_id (match symbol exactly)
-ibkr quote <contract_id>... [--data last,bid_ask,change]
+ibkr quote <contract_id[@exchange]>... [--data last,bid_ask,change]   (batched; ask only for what you need)
 ibkr history <contract_id> --period 3m --step 1d
 ibkr options params <underlying_id>; ibkr options chain --underlying <id> --expiry YYYYMMDD --min 180 --max 200
 ibkr watchlists | alerts | screener saved | earnings <id> | perf

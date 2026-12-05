@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -108,7 +109,27 @@ func (a *App) instructionCmd() *cobra.Command {
 				func(t mcp.Tool) []string { return []string{pk(t, "instruction_id", "id") + "=" + args[0]} })
 		}}
 	dex.register(del)
-	c.AddCommand(create, list, del)
+	var legs []string
+	var cex extra
+	combo := &cobra.Command{Use: "combo --leg contract_id_ex:size --leg ...", Short: "Build an option-combo contract id for `instruction create` (read-only)",
+		Long: "Equity/index option legs only. size is positive to buy, negative to sell.\nPass the returned contract_id_ex to `ibkr instruction create --contract`.",
+		Args: noArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			body, err := comboLegs(legs)
+			if err != nil {
+				return err
+			}
+			if body != "" {
+				if cex.json != "" {
+					return usageErr("error: use either --leg or --args-json")
+				}
+				cex.json = body
+			}
+			return a.exec(cmd, "get_combo_identifier", &cex, View{Verbatim: true}, callOpts{}, nil)
+		}}
+	combo.Flags().StringArrayVar(&legs, "leg", nil, "contract_id_ex:size (repeatable, at least two)")
+	cex.register(combo)
+	c.AddCommand(create, list, del, combo)
 	return c
 }
 
@@ -227,4 +248,28 @@ func (a *App) noteOrderResult(res *mcp.CallResult) {
 		return
 	}
 	fmt.Fprintln(a.Err, "BROKER QUESTION PENDING: nothing is settled until it is answered (expires in about 2 minutes).\nShow pending_question.message to the user verbatim, then `ibkr order answer --correlation-id ID --question-id ID --value ANSWER --yes`.")
+}
+
+// comboLegs turns --leg id:size flags into the legs argument.
+func comboLegs(legs []string) (string, error) {
+	if len(legs) == 0 {
+		return "", nil
+	}
+	if len(legs) < 2 {
+		return "", usageErr("error: a combo needs at least two --leg flags")
+	}
+	var out []map[string]any
+	for _, l := range legs {
+		i := strings.LastIndex(l, ":")
+		if i <= 0 {
+			return "", usageErr("error: --leg %q must be contract_id_ex:size", l)
+		}
+		n, err := strconv.Atoi(l[i+1:])
+		if err != nil || n == 0 {
+			return "", usageErr("error: --leg %q: size must be a non-zero integer", l)
+		}
+		out = append(out, map[string]any{"contract_id_ex": l[:i], "size": n})
+	}
+	b, err := json.Marshal(map[string]any{"legs": out})
+	return string(b), err
 }

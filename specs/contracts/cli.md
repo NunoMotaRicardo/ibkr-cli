@@ -64,21 +64,24 @@ Read commands:
 
 | Command | Tool | Notes |
 |---|---|---|
-| `search <query>` | `search_contracts` | columns contract_id, symbol, description, exchange, sections, ... |
-| `quote <contract_id>... [--exchange X] [--data names]` | `get_price_snapshot` | one call per id; `--data last,bid_ask,change,...` -> `market_data_names`; futures/FOP need `--exchange`. |
-| `history <contract_id> [--period P \| --bars N] [--step S] [--type T] [--exchange X] [--outside-rth]` | `get_price_history` | period aliases `1d 2d 3d 1w 2w 1m 3m 6m 1y 2y 5y`; step aliases `30s 1min 2min 5min 10min 15min 30min 1h 2h 4h 1d 1w 1mo`; defaults `--step 1d`, `--type STK`, period `1m` if neither `--period` nor `--bars`; both -> exit 2. Full enum names (`ONE_MONTH`) also accepted. |
+| `search <query> [--language L]` | `search_contracts` | columns contract_id, symbol, description, exchange, sections, ... |
+| `quote <contract_id[@exchange]>... [--exchange X] [--data names]` | `get_price_snapshot` | one id: `contract_id`+`exchange`; several: `contract_id_exs` batches of at most 100 contracts x fields (2 fields by default), exchange `SMART` unless given; contracts without data are listed on stderr; an unexpected batch shape is printed as is; more than 14 columns are cut with a stderr note |
+| `history <contract_id> [--period P \| --bars N] [--step S] [--type T] [--exchange X] [--outside-rth] [--corporate-actions]` | `get_price_history` | period aliases `1d 2d 3d 1w 2w 1m 3m 6m 1y 2y 5y`; step aliases `30s 1min 2min 5min 10min 15min 30min 1h 2h 4h 1d 1w 1mo`; defaults `--step 1d`, `--type STK`, period `1m` if neither `--period` nor `--bars`; both -> exit 2. Full enum names (`ONE_MONTH`) also accepted. |
 | `account` | `get_account_summary` | |
 | `balances` | `get_account_balances` | |
 | `positions` | `get_account_positions` | |
 | `orders [--completed]` | `get_account_orders` | `--completed` -> `show_completed=true` |
-| `trades [--period today\|7d\|30d\|60d\|90d\|mtd\|ytd\|lq]` | `get_account_trades` | |
+| `trades [--period today\|7d\|30d\|60d\|90d\|mtd\|ytd\|lq\|2q\|3q\|4q]` | `get_account_trades` | |
 | `watchlists`, `watchlist <id>` | `get_watchlists`, `get_watchlist` | |
 | `alerts`, `alert <id>` | `get_alerts`, `get_alert` | alerts are visible in IBKR Desktop only |
 | `options params <underlying_contract_id> [--type OPT\|FOP] [--exchange X]` | `get_option_parameters` | columns date, regular, trading_class, id (id feeds `options chain`; not for end users) |
 | `options chain <expiration_id> [--min S] [--max S]` | `get_option_data` | or `--underlying ID --expiry YYYYMMDD [--trading-class C] [--type] [--exchange]` to resolve the expiration id; `*_ex` ids hidden unless requested with `--fields` |
 | `futures <underlying_contract_id> [--expired] [--all-contracts]` | `search_futures` | sorted by `contract_month`; columns contract_month, last_trading_date, exchange, contract_id, contract_id_ex (`symbol` omitted: identical for every expiry) |
 | `screener asset-classes`, `screener templates\|capabilities\|industries --selector S`, `screener saved` | `get_screener_asset_classes`, `get_screener_templates`, `get_screener_capabilities`, `get_screener_industries`, `list_saved_screeners` | all but `saved` printed untrimmed |
-| `screener preview [k=v...]`, `screener run <id>` | `preview_screener`, `run_saved_screener` | |
+| `screener preview [k=v...] [--max N]`, `screener run <id> [--max N]` | `preview_screener`, `run_saved_screener` | |
+| `screener show <id>` | `get_saved_screener` | printed untrimmed |
+| `company <contract_id> [--types T] [--include I] [--max N]` | `get_company_connections` | printed untrimmed |
+| `instruction combo --leg id_ex:size --leg ...` | `get_combo_identifier` | at least two legs; printed untrimmed |
 | `earnings <contract_id>... [--type preview\|recap] [--start T] [--end T] [--size N] [--offset N]` / `earnings --id ID` | `search_earnings_insights` / `get_earnings_insight` | tickers are a usage error; the single report is printed untrimmed |
 | `themes --selector S \| --id KEY \| --company CONTRACT` | `get_screener_themes` / `get_theme_details` / `get_company_themes` | `KEY` comes from `topics` |
 | `topics <query>` | `search_investment_topics` | |
@@ -101,6 +104,7 @@ Write commands (need `--yes`, else exit 4):
 | `alert delete <id>...`, `alert status <id> on\|off` | `delete_alert` (`ids`), `set_alert_status` (`ids`, `action` RESUME/PAUSE) |
 | `instruction create --contract ID --side S --qty N [...]` | `create_order_instruction` (reviewable instruction, NOT a live order; only valid when `ibkr flow` = REVIEW_AND_APPROVE; always prints `Review link:`) |
 | `instruction delete <id>` | `delete_order_instruction` |
+| `screener create k=v...`, `screener update <id> k=v...` (full replace), `screener delete <id>` | `create_saved_screener`, `update_saved_screener`, `delete_saved_screener` |
 | `call <any write tool>` | classified as below |
 
 Order commands (need `--yes`; live money):

@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"encoding/json"
 	"net/http"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -79,6 +81,19 @@ func TestCuratedCommandsMatchSnapshot(t *testing.T) {
 		{[]string{"screener", "saved"}, "list_saved_screeners", nil},
 		{[]string{"screener", "run", "2"}, "run_saved_screener", m{"screener_id": "2"}},
 		{[]string{"screener", "preview", "selector=S", "locations=L"}, "preview_screener", m{"selector": "S", "locations": []any{"L"}}},
+		{[]string{"screener", "run", "2", "--max", "20"}, "run_saved_screener", m{"screener_id": "2", "max_results": 20.0}},
+		{[]string{"screener", "preview", "selector=S", "locations=L", "--max", "5"}, "preview_screener", m{"selector": "S", "locations": []any{"L"}, "max_results": 5.0}},
+		{[]string{"screener", "show", "2"}, "get_saved_screener", m{"screener_id": "2"}},
+		{[]string{"screener", "create", "name=n", "selector=S", "locations=L", "--yes"}, "create_saved_screener", m{"name": "n", "selector": "S", "locations": []any{"L"}}},
+		{[]string{"screener", "update", "2", "name=n", "selector=S", "locations=L", "--yes"}, "update_saved_screener", m{"screener_id": "2", "name": "n", "selector": "S", "locations": []any{"L"}}},
+		{[]string{"screener", "delete", "2", "--yes"}, "delete_saved_screener", m{"screener_id": "2"}},
+		{[]string{"company", "8314", "--types", "company_competitor", "--include", "link_info", "--max", "3"}, "get_company_connections", m{"contract_id": 8314.0, "link_types": []any{"company_competitor"}, "include": []any{"link_info"}, "max": 3.0}},
+		{[]string{"instruction", "combo", "--leg", "11@SMART:1", "--leg", "12:-1"}, "get_combo_identifier", m{"legs": []any{m{"contract_id_ex": "11@SMART", "size": 1.0}, m{"contract_id_ex": "12", "size": -1.0}}}},
+		{[]string{"search", "AAPL", "--language", "pt_PT"}, "search_contracts", m{"query": "AAPL", "language": "pt_PT"}},
+		{[]string{"history", "8314", "--corporate-actions"}, "get_price_history", nil},
+		{[]string{"trades", "--period", "3q"}, "get_account_trades", m{"period": "THREE_QUARTERS_AGO"}},
+		{[]string{"quote", "495512552@CME"}, "get_price_snapshot", m{"contract_id": 495512552.0, "exchange": "CME"}},
+		{[]string{"quote", "8314", "495512552@CME", "--data", "last"}, "get_price_snapshot", m{"contract_id_exs": []any{"8314@SMART", "495512552@CME"}, "market_data_names": []any{"last"}}},
 		{[]string{"watchlists"}, "get_watchlists", nil},
 		{[]string{"watchlist", "7"}, "get_watchlist", m{"id": "7"}},
 		{[]string{"watchlist", "create", "n", "--contracts", "8314", "--yes"}, "create_watchlist", m{"name": "n", "instruments": []any{"8314"}}},
@@ -255,6 +270,59 @@ func TestTickerRejectedWhereIDNeeded(t *testing.T) {
 	for _, line := range [][]string{{"earnings", "AAPL"}, {"futures", "ES"}} {
 		if code := e.run(line...); code != 2 || !strings.Contains(e.err.String(), "ibkr search") {
 			t.Errorf("%v: %d %s", line, code, e.err.String())
+		}
+	}
+}
+
+func TestQuoteBatches(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Handlers["get_price_snapshot"] = func(a map[string]any) (string, bool) {
+		out := map[string]any{}
+		for i, id := range a["contract_id_exs"].([]any) {
+			if id == "2@SMART" {
+				out[id.(string)] = nil
+				continue
+			}
+			out[id.(string)] = map[string]any{"last": map[string]any{"price": i + 1}}
+		}
+		b, _ := json.Marshal(out)
+		return string(b), false
+	}
+	e := newEnv(t, f, true)
+	args := []string{"quote"}
+	for i := 1; i <= 60; i++ {
+		args = append(args, strconv.Itoa(i))
+	}
+	if code := e.run(args...); code != 0 {
+		t.Fatalf("%d %s", code, e.err.String())
+	}
+	calls := f.CallsTo("get_price_snapshot")
+	if len(calls) != 2 || len(calls[0].Args["contract_id_exs"].([]any)) != 50 || len(calls[1].Args["contract_id_exs"].([]any)) != 10 {
+		t.Fatalf("batches %v", calls)
+	}
+	if lines := strings.Split(strings.TrimSpace(e.out.String()), "\n"); len(lines) != 61 || !strings.Contains(lines[0], "last.price") {
+		t.Fatalf("%s", e.out.String())
+	}
+	if !strings.Contains(e.err.String(), "no data for 2 ") {
+		t.Fatalf("missing note: %s", e.err.String())
+	}
+}
+
+func TestQuoteUnexpectedBatchShapeShownAsIs(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Handlers["get_price_snapshot"] = func(map[string]any) (string, bool) { return `{"snapshots":[1]}`, false }
+	e := newEnv(t, f, true)
+	if code := e.run("quote", "1", "2"); code != 0 || !strings.Contains(e.out.String(), `"snapshots"`) {
+		t.Fatalf("%d %s %s", code, e.out.String(), e.err.String())
+	}
+}
+
+func TestComboNeedsTwoLegs(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	for _, line := range [][]string{{"instruction", "combo", "--leg", "1:1"}, {"instruction", "combo", "--leg", "1:1", "--leg", "2"}} {
+		if code := e.run(line...); code != 2 {
+			t.Errorf("%v: %d", line, code)
 		}
 	}
 }

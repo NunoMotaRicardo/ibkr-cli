@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -124,7 +123,7 @@ func (a *App) addCurated(root *cobra.Command) {
 		a.simple("positions", "Open positions", "get_account_positions", View{ListKeys: lk("positions"), Cols: []string{"symbol", "description", "contract_id", "position", "quantity", "avg_price", "average_price", "avg_cost", "market_price", "last_price", "market_value", "unrealized_pnl", "realized_pnl", "currency"}}),
 		a.ordersCmd(), a.tradesCmd(),
 		a.watchlistsCmd(), a.watchlistCmd(), a.alertsCmd(), a.alertCmd(),
-		a.optionsCmd(), a.futuresCmd(), a.screenerCmd(), a.earningsCmd(), a.themesCmd(), a.topicsCmd(),
+		a.optionsCmd(), a.futuresCmd(), a.screenerCmd(), a.earningsCmd(), a.themesCmd(), a.topicsCmd(), a.companyCmd(),
 		a.perfCmd(),
 		a.simple("flow", "Show the order flow type (REVIEW_AND_APPROVE or AUTONOMOUS)", "get_flow_type", View{}),
 		a.simple("whats-new", "Show the connector's recent changes", "whats_new", View{}),
@@ -135,84 +134,18 @@ func (a *App) addCurated(root *cobra.Command) {
 // ---- market data -------------------------------------------------------
 
 func (a *App) searchCmd() *cobra.Command {
+	var language string
 	var ex extra
 	c := &cobra.Command{Use: "search <query>", Short: "Find contracts (stocks, ETFs, futures...) and their contract ids", Args: minArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.exec(cmd, "search_contracts", &ex, View{ListKeys: lk("contracts"), Cols: []string{"contract_id", "symbol", "description", "exchange", "sections", "country_code", "underlying_contract_id"}}, callOpts{},
-				func(t mcp.Tool) []string { return []string{pk(t, "query") + "=" + strings.Join(args, " ")} })
+				func(t mcp.Tool) []string {
+					kv := []string{pk(t, "query") + "=" + strings.Join(args, " ")}
+					kvAdd(&kv, "language", language)
+					return kv
+				})
 		}}
-	ex.register(c)
-	return c
-}
-
-func (a *App) quoteCmd() *cobra.Command {
-	var exchange, data string
-	var ex extra
-	c := &cobra.Command{Use: "quote <contract_id>...", Short: "Price snapshot (last, bid/ask) for one or more contract ids", Args: minArgs(1),
-		Long: "Price snapshot. --data selects market_data_names, e.g. --data last,bid_ask,change,volume,option_greeks.\nFutures and futures options need --exchange (e.g. CME).",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			ctx := cmd.Context()
-			t, err := a.lookupTool(ctx, "get_price_snapshot")
-			if err != nil {
-				return err
-			}
-			var rows []map[string]any
-			var colOrder []string
-			seen := map[string]bool{}
-			for _, id := range args {
-				kv := []string{pk(t, "contract_id") + "=" + id}
-				kvAdd(&kv, "exchange", exchange)
-				kvAdd(&kv, "market_data_names", data)
-				targs, err := mcp.BuildArgs(t.InputSchema, append(kv, ex.args...), ex.json)
-				if err != nil {
-					return usageErr("%v\nRun `ibkr describe get_price_snapshot`.", err)
-				}
-				res, err := a.callTool(ctx, t, targs, callOpts{})
-				if err != nil {
-					return err
-				}
-				if a.opts.raw {
-					if err := a.emit(res, View{}); err != nil {
-						return err
-					}
-					continue
-				}
-				row := map[string]any{"contract_id": id}
-				switch d := res.Data().(type) {
-				case map[string]any:
-					for k, v := range flatten(d) {
-						row[k] = v
-					}
-				default:
-					row["value"] = d
-				}
-				var keys []string
-				for k := range row {
-					if !seen[k] && k != "contract_id" && !hidden(k, View{}) {
-						keys = append(keys, k)
-					}
-				}
-				sort.Strings(keys)
-				for _, k := range keys {
-					seen[k] = true
-					colOrder = append(colOrder, k)
-				}
-				rows = append(rows, row)
-			}
-			if a.opts.raw {
-				return nil
-			}
-			cols := append([]string{"contract_id"}, colOrder...)
-			if f := parseFields(a.opts.fields); len(f) > 0 {
-				cols = f
-			}
-			if len(cols) > 14 && len(parseFields(a.opts.fields)) == 0 {
-				cols = cols[:14]
-			}
-			return a.writeResult(&Result{List: len(rows) > 1, Cols: cols, Rows: rows})
-		}}
-	c.Flags().StringVar(&exchange, "exchange", "", "exchange (required for futures / futures options)")
-	c.Flags().StringVar(&data, "data", "", "market data fields, comma-separated (default last,bid_ask)")
+	c.Flags().StringVar(&language, "language", "", "result language, e.g. en_US, pt_PT")
 	ex.register(c)
 	return c
 }
@@ -230,7 +163,7 @@ func alias(m map[string]string, v string) string {
 func (a *App) historyCmd() *cobra.Command {
 	var period, step, typ, exchange string
 	var bars int
-	var rth bool
+	var rth, actions bool
 	var ex extra
 	c := &cobra.Command{Use: "history <contract_id>", Short: "OHLCV price bars", Args: exactArgs(1),
 		Long: "OHLCV bars. Use --period (1d 2d 3d 1w 2w 1m 3m 6m 1y 2y 5y or ONE_MONTH...) OR --bars N, not both.\n--step: 30s 1min 2min 5min 10min 15min 30min 1h 2h 4h 1d 1w 1mo (default 1d). --type: STK OPT FUT FOP IND ... (default STK).",
@@ -241,7 +174,7 @@ func (a *App) historyCmd() *cobra.Command {
 			if period == "" && bars == 0 {
 				period = "1m"
 			}
-			return a.exec(cmd, "get_price_history", &ex, View{ListKeys: lk("bars", "history", "points", "candles", "ohlc"),
+			return a.exec(cmd, "get_price_history", &ex, View{Verbatim: actions, ListKeys: lk("bars", "history", "points", "candles", "ohlc"),
 				Cols: []string{"time", "t", "date", "datetime", "timestamp", "open", "o", "high", "h", "low", "l", "close", "c", "volume", "v"}}, callOpts{},
 				func(t mcp.Tool) []string {
 					kv := []string{pk(t, "contract_id") + "=" + args[0], "security_type=" + strings.ToUpper(typ), "step=" + alias(stepAlias, step), "outside_rth=" + strconv.FormatBool(rth)}
@@ -251,9 +184,13 @@ func (a *App) historyCmd() *cobra.Command {
 						kv = append(kv, "step_count="+strconv.Itoa(bars))
 					}
 					kvAdd(&kv, "exchange", exchange)
+					if actions {
+						kv = append(kv, "include_corporate_actions=true")
+					}
 					return kv
 				})
 		}}
+	c.Flags().BoolVar(&actions, "corporate-actions", false, "include corporate actions (prints the whole response)")
 	c.Flags().StringVar(&period, "period", "", "time period (default 1m when --bars is not set)")
 	c.Flags().IntVar(&bars, "bars", 0, "number of bars instead of a period")
 	c.Flags().StringVar(&step, "step", "1d", "bar size")
@@ -284,12 +221,12 @@ func (a *App) ordersCmd() *cobra.Command {
 	return c
 }
 
-var tradePeriod = map[string]string{"today": "TODAY", "7d": "DAYS_7", "30d": "DAYS_30", "60d": "DAYS_60", "90d": "DAYS_90", "mtd": "MONTH_TO_DATE", "ytd": "YEAR_TO_DATE", "lq": "LAST_QUARTER"}
+var tradePeriod = map[string]string{"today": "TODAY", "7d": "DAYS_7", "30d": "DAYS_30", "60d": "DAYS_60", "90d": "DAYS_90", "mtd": "MONTH_TO_DATE", "ytd": "YEAR_TO_DATE", "lq": "LAST_QUARTER", "2q": "TWO_QUARTERS_AGO", "3q": "THREE_QUARTERS_AGO", "4q": "FOUR_QUARTERS_AGO"}
 
 func (a *App) tradesCmd() *cobra.Command {
 	var period string
 	var ex extra
-	c := &cobra.Command{Use: "trades", Short: "Executed trades (--period today|7d|30d|60d|90d|mtd|ytd|lq)", Args: noArgs,
+	c := &cobra.Command{Use: "trades", Short: "Executed trades (--period today|7d|30d|60d|90d|mtd|ytd|lq|2q|3q|4q)", Args: noArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.exec(cmd, "get_account_trades", &ex, View{ListKeys: lk("trades"), Cols: []string{"trade_time", "symbol", "side", "size", "quantity", "price", "commission", "trade_id", "exchange"}}, callOpts{},
 				func(t mcp.Tool) []string {
@@ -562,7 +499,7 @@ func (a *App) resolveExpiration(cmd *cobra.Command, underlying, date, tclass, ty
 // ---- screeners ---------------------------------------------------------------
 
 func (a *App) screenerCmd() *cobra.Command {
-	c := &cobra.Command{Use: "screener", Short: "Screeners (asset-classes, templates, capabilities, industries, preview, saved, run)"}
+	c := &cobra.Command{Use: "screener", Short: "Screeners (asset-classes, templates, capabilities, industries, preview, saved, show, create, update, delete, run)"}
 	sel := func(use, short, tool string, view View) *cobra.Command {
 		var ex extra
 		var selector string
@@ -582,21 +519,56 @@ func (a *App) screenerCmd() *cobra.Command {
 		return cc
 	}
 	var pex extra
+	var pmax int
 	preview := &cobra.Command{Use: "preview [key=value ...]", Short: "Preview a screener (arguments as key=value / --args-json; see `ibkr describe preview_screener`)", Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pex.args = append(append([]string{}, args...), pex.args...)
-			return a.exec(cmd, "preview_screener", &pex, View{ListKeys: lk("results", "rows", "matches")}, callOpts{}, nil)
+			return a.exec(cmd, "preview_screener", &pex, View{ListKeys: lk("results", "rows", "matches")}, callOpts{}, maxResultsArg(&pmax))
 		}}
+	preview.Flags().IntVar(&pmax, "max", 0, "number of results, 1-50 (default 10)")
 	pex.register(preview)
 	var rex extra
+	var rmax int
 	run := &cobra.Command{Use: "run <saved_screener_id>", Short: "Run a saved screener", Args: exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.exec(cmd, "run_saved_screener", &rex, View{ListKeys: lk("results", "rows", "matches")}, callOpts{},
 				func(t mcp.Tool) []string {
-					return []string{pk(t, "screener_id", "saved_screener_id", "id") + "=" + args[0]}
+					return append([]string{pk(t, "screener_id") + "=" + args[0]}, maxResultsArg(&rmax)(t)...)
 				})
 		}}
+	run.Flags().IntVar(&rmax, "max", 0, "number of results, 1-50 (default 10)")
 	rex.register(run)
+
+	var shex extra
+	show := &cobra.Command{Use: "show <saved_screener_id>", Short: "Show a saved screener's definition", Args: exactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.exec(cmd, "get_saved_screener", &shex, View{Verbatim: true}, callOpts{},
+				func(t mcp.Tool) []string { return []string{pk(t, "screener_id") + "=" + args[0]} })
+		}}
+	shex.register(show)
+	var cex extra
+	create := &cobra.Command{Use: "create key=value ...", Short: "Save a screener: name, selector, locations, [filters, factors, scanner]", Args: cobra.ArbitraryArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cex.args = append(append([]string{}, args...), cex.args...)
+			return a.exec(cmd, "create_saved_screener", &cex, View{}, callOpts{summary: "create saved screener " + strings.Join(cex.args, " ") + " " + cex.json}, nil)
+		}}
+	cex.register(create)
+	var uex extra
+	update := &cobra.Command{Use: "update <saved_screener_id> key=value ...", Short: "Replace a saved screener's whole definition (read it with `show` first)", Args: minArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			uex.args = append(append([]string{}, args[1:]...), uex.args...)
+			return a.exec(cmd, "update_saved_screener", &uex, View{}, callOpts{summary: "REPLACE saved screener " + args[0] + " with " + strings.Join(uex.args, " ") + " " + uex.json},
+				func(t mcp.Tool) []string { return []string{pk(t, "screener_id") + "=" + args[0]} })
+		}}
+	uex.register(update)
+	var dex extra
+	del := &cobra.Command{Use: "delete <saved_screener_id>", Short: "Delete a saved screener", Args: exactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.exec(cmd, "delete_saved_screener", &dex, View{}, callOpts{summary: "DELETE saved screener " + args[0]},
+				func(t mcp.Tool) []string { return []string{pk(t, "screener_id") + "=" + args[0]} })
+		}}
+	dex.register(del)
+	c.AddCommand(show, create, update, del)
 	c.AddCommand(
 		mk("asset-classes", "List screener asset-class selectors", "get_screener_asset_classes", View{Verbatim: true}),
 		sel("templates", "List screener templates", "get_screener_templates", View{Verbatim: true}),
@@ -606,6 +578,43 @@ func (a *App) screenerCmd() *cobra.Command {
 		mk("saved", "List your saved screeners", "list_saved_screeners", View{ListKeys: lk("screeners", "saved_screeners")}),
 		run,
 	)
+	return c
+}
+
+func maxResultsArg(n *int) func(mcp.Tool) []string {
+	return func(mcp.Tool) []string {
+		if *n > 0 {
+			return []string{"max_results=" + strconv.Itoa(*n)}
+		}
+		return nil
+	}
+}
+
+func (a *App) companyCmd() *cobra.Command {
+	var include, types string
+	var limit int
+	var ex extra
+	c := &cobra.Command{Use: "company <contract_id>", Short: "A company's competitors, products, geographic exposure and themes", Args: exactArgs(1),
+		Long: "--types: company_competitor, company_product, company_country, company_region, company_theme, theme_company, fund_theme, theme_fund.\n--include: link_info (why), company_info.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := contractIDs(cmd, args); err != nil {
+				return err
+			}
+			return a.exec(cmd, "get_company_connections", &ex, View{Verbatim: true}, callOpts{},
+				func(t mcp.Tool) []string {
+					kv := []string{pk(t, "contract_id") + "=" + args[0]}
+					kvAdd(&kv, "link_types", types)
+					kvAdd(&kv, "include", include)
+					if limit > 0 {
+						kv = append(kv, "max="+strconv.Itoa(limit))
+					}
+					return kv
+				})
+		}}
+	c.Flags().StringVar(&types, "types", "", "connection types, comma-separated (default all)")
+	c.Flags().StringVar(&include, "include", "", "extra detail: link_info,company_info")
+	c.Flags().IntVar(&limit, "max", 0, "max connections per group")
+	ex.register(c)
 	return c
 }
 
@@ -679,7 +688,7 @@ func (a *App) alertCmd() *cobra.Command {
 	pass := func(use, short, tool, sum string) *cobra.Command {
 		var ex extra
 		cc := &cobra.Command{Use: use, Short: short, Args: cobra.ArbitraryArgs,
-			Long: short + "\nArguments are key=value pairs (typed from the tool schema) or --args-json. Run `ibkr describe " + tool + "` first.\nAlerts without an email are in-app only and visible in IBKR Desktop.",
+			Long: short + "\nArguments are key=value pairs (typed from the tool schema) or --args-json. Run `ibkr describe " + tool + "` first.\ncreate and update also take active_hours=REGULAR|EXTENDED|OVERNIGHT|ALL.\nAlerts without an email are in-app only and visible in IBKR Desktop.",
 			RunE: func(cmd *cobra.Command, args []string) error {
 				ex.args = append(append([]string{}, args...), ex.args...)
 				return a.exec(cmd, tool, &ex, View{}, callOpts{summary: sum + " " + strings.Join(args, " ")}, nil)

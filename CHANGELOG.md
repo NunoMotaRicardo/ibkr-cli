@@ -16,7 +16,9 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ### Added
 - `order rules`, `order status`, `order answer`; `--stop-price`, `--cash-size`, `--outside-rth`, `--position-close`; `LMT`/`MKT`/`STP` order-type aliases.
-- `screener asset-classes`, `screener industries`.
+- `screener asset-classes`, `screener industries`, `screener show|create|update|delete`, `company`, `instruction combo`.
+- `quote` batches several contracts per call and accepts `id@exchange`; it now says which columns or contracts are missing.
+- `search --language`, `history --corporate-actions`, `screener run|preview --max`, `trades --period 2q|3q|4q`.
 
 ### Changed
 - Breaking: `earnings` and `futures` take contract ids instead of a text query; `themes` needs `--selector`, `--id` or `--company`.
