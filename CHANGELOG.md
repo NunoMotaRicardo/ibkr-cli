@@ -7,6 +7,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Fixed
 - Curated commands that could not work against the connector's tool schemas: `earnings`, `futures`, `themes`, `themes --id`, `screener templates|capabilities`, `perf --allocation`, `watchlist edit`, `alert delete`, `alert status`.
 - `answer_order_question` is classified as a live-order tool.
@@ -67,7 +69,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 - `ibkr tools --diff` / `--snapshot` against `specs/provider/tools-snapshot.json`; `ibkr version --check`.
 - Agent Skill `skills/ibkr` and plugin manifests for Claude Code, Cursor, Gemini CLI and Codex-compatible tools.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.0...v0.2.1
