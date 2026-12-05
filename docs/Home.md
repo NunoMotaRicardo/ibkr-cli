@@ -7,3 +7,4 @@ Design-side documentation for the `ibkr` CLI and its Agent Skill. User documenta
 - [Code overview](architecture/code/overview.md)
 - Plans: [Provider sync](plans/provider-sync.md), [Release process](plans/release-process.md)
 - [Sources](sources/README.md)
+- [IBKR Autonomous Trading Knowledge Check](ibkr/IBKR-AI-Autonomous.md): the questionnaire IBKR asks before enabling autonomous trading (copy supplied by the maintainer)
