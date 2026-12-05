@@ -3,7 +3,7 @@
 ## Provider facts (verified 2026-11-12)
 
 - MCP server: `https://api.ibkr.com/v1/api/mcp-public` (streamable HTTP). Unauthenticated POST -> `401` with `WWW-Authenticate: Bearer resource_metadata="<url>"`.
-- Protected resource metadata lists `authorization_servers: ["https://api.ibkr.com"]` and scopes `mcp.read`, `mcp.write`, `mcp.orders.submit`.
+- Protected resource metadata lists `authorization_servers: ["https://api.ibkr.com"]` and scopes `mcp.read`, `mcp.write`, `mcp.orders.submit`. On 2026-12-05 both metadata documents also advertised `mcp.orders.stage`; its purpose is undocumented and the CLI does not request it.
 - Authorization server metadata (`/.well-known/oauth-authorization-server`): authorize `/oauth2/authorize`, token `/oauth2/api/v1/token`, revoke `/oauth2/api/v1/token/revoke`, register `/oauth2/register` (RFC 7591), PKCE `S256`, grant types `authorization_code`, `refresh_token`, `iss` response parameter supported.
 - Not verified against the real server (needs a login): that dynamic registration accepts loopback `http://127.0.0.1:<port>/callback` redirect URIs.
 

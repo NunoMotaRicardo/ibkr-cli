@@ -15,7 +15,7 @@ var (
 const (
 	ProviderName     = "IBKR MCP connector"
 	ProviderVersion  = "1.2.1"
-	ProviderVerified = "2026-11-12"
+	ProviderVerified = "2026-12-05"
 )
 
 // Line is the one-line build description.

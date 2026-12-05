@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -10,22 +12,45 @@ import (
 
 type orderFlags struct {
 	contract, side, qty, typ, price, tif, orderID string
+	stop, cash                                    string
+	outsideRTH, positionClose                     bool
+	cmd                                           *cobra.Command
 	ex                                            extra
 }
 
 func (o *orderFlags) register(c *cobra.Command, withOrderID bool) {
+	o.cmd = c
 	f := c.Flags()
 	f.StringVar(&o.contract, "contract", "", "contract id (the contract_id_ex / contract id the tool expects)")
 	f.StringVar(&o.side, "side", "", "BUY or SELL")
 	f.StringVar(&o.qty, "qty", "", "quantity")
-	f.StringVar(&o.typ, "type", "", "order type, e.g. LMT, MKT")
+	f.StringVar(&o.typ, "type", "", "order type (live: MARKET, LIMIT, STOP, STOP_LIMIT; instruction: MARKET, LIMIT)")
 	f.StringVar(&o.price, "price", "", "limit price")
-	f.StringVar(&o.tif, "tif", "", "time in force, e.g. DAY, GTC")
+	f.StringVar(&o.tif, "tif", "", "time in force (live: DAY OVT OND ERL EPD; instruction also GTC OPG)")
 	if withOrderID {
 		f.StringVar(&o.orderID, "order-id", "", "order id (from `ibkr orders`)")
 	}
 	o.ex.register(c)
 }
+
+// registerLive adds the flags only the live-order tools take.
+func (o *orderFlags) registerLive(c *cobra.Command) {
+	f := c.Flags()
+	f.StringVar(&o.stop, "stop-price", "", "stop (trigger) price, for STOP and STOP_LIMIT")
+	f.StringVar(&o.cash, "cash-size", "", "order size in cash instead of --qty (stocks only, see `ibkr order rules`)")
+	f.BoolVar(&o.outsideRTH, "outside-rth", false, "allow execution outside regular hours (DAY only)")
+	f.BoolVar(&o.positionClose, "position-close", false, "the order only reduces an existing position")
+}
+
+// boolArg returns the flag value only when the user set the flag.
+func (o *orderFlags) boolArg(name string, v bool) string {
+	if f := o.cmd.Flags().Lookup(name); f != nil && f.Changed {
+		return strconv.FormatBool(v)
+	}
+	return ""
+}
+
+var orderTypeAlias = map[string]string{"LMT": "LIMIT", "MKT": "MARKET", "STP": "STOP", "STP_LMT": "STOP_LIMIT"}
 
 // kv maps the named flags onto whatever parameter names the live schema uses.
 func (o *orderFlags) kv(t mcp.Tool) []string {
@@ -33,10 +58,18 @@ func (o *orderFlags) kv(t mcp.Tool) []string {
 	kvAdd(&kv, pk(t, "contract_id_ex", "contract_id", "conid"), o.contract)
 	kvAdd(&kv, pk(t, "side", "action"), strings.ToUpper(o.side))
 	kvAdd(&kv, pk(t, "quantity", "qty", "size"), o.qty)
-	kvAdd(&kv, pk(t, "order_type", "type"), strings.ToUpper(o.typ))
+	typ := strings.ToUpper(o.typ)
+	if long, ok := orderTypeAlias[typ]; ok {
+		typ = long
+	}
+	kvAdd(&kv, pk(t, "order_type", "type"), typ)
 	kvAdd(&kv, pk(t, "price", "limit_price", "lmt_price"), o.price)
 	kvAdd(&kv, pk(t, "tif", "time_in_force"), strings.ToUpper(o.tif))
 	kvAdd(&kv, pk(t, "order_id", "id"), o.orderID)
+	kvAdd(&kv, "stop_price", o.stop)
+	kvAdd(&kv, "cash_size", o.cash)
+	kvAdd(&kv, "outside_rth", o.boolArg("outside-rth", o.outsideRTH))
+	kvAdd(&kv, "is_position_close", o.boolArg("position-close", o.positionClose))
 	return kv
 }
 
@@ -80,20 +113,70 @@ func (a *App) instructionCmd() *cobra.Command {
 }
 
 func (a *App) orderCmd() *cobra.Command {
-	c := &cobra.Command{Use: "order", Short: "LIVE orders (preview, submit, modify, cancel); needs the orders scope + AUTONOMOUS flow",
-		Long: "Live-order commands call tools that only exist with the mcp.orders.submit scope and the AUTONOMOUS flow.\nsubmit/modify/cancel need --yes and are never retried after an ambiguous response (exit 5: check `ibkr orders`).\nIn an interactive terminal, preview_order runs first and is shown."}
-	mk := func(use, short, tool, verb string, withID bool, noPreview bool) *cobra.Command {
+	c := &cobra.Command{Use: "order", Short: "LIVE orders (rules, preview, submit, modify, cancel, status, answer); needs the orders scope + AUTONOMOUS flow",
+		Long: "Live-order commands call tools that only exist with the mcp.orders.submit scope and the AUTONOMOUS flow.\n" +
+			"Only stocks and single-leg equity/index options can be placed.\n" +
+			"Sequence: `order rules`, `order preview`, then `order submit` with identical flags.\n" +
+			"submit/modify run preview_order first and stop if it reports errors.\n" +
+			"modify replaces the whole order: pass every field, taking unchanged ones from `order status`.\n" +
+			"A pending_question in a result means nothing is settled yet: show it verbatim and use `order answer`.\n" +
+			"submit/modify/cancel/answer need --yes and are never retried after an error or lost response (exit 5)."}
+	mk := func(use, short, long, tool, verb string, withID bool) *cobra.Command {
 		var of orderFlags
-		cc := &cobra.Command{Use: use, Short: short, Args: noArgs,
+		cc := &cobra.Command{Use: use, Short: short, Long: long, Args: noArgs,
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return a.exec(cmd, tool, &of.ex, View{}, callOpts{summary: of.summary(verb), noPreview: noPreview, missingHint: orderMissing}, of.kv)
+				return a.exec(cmd, tool, &of.ex, View{Verbatim: true}, callOpts{summary: of.summary(verb), missingHint: orderMissing}, of.kv)
 			}}
 		of.register(cc, withID)
+		of.registerLive(cc)
 		return cc
 	}
-	preview := mk("preview", "Preview an order (read-only)", "preview_order", "preview order", false, true)
-	submit := mk("submit", "Submit a LIVE order", "submit_order", "SUBMIT LIVE ORDER", false, false)
-	modify := mk("modify", "Modify a LIVE order", "modify_order", "MODIFY LIVE ORDER", true, false)
+	preview := mk("preview", "Preview an order (read-only)", "", "preview_order", "preview order", false)
+	submit := mk("submit", "Submit a LIVE order", "Submits a LIVE order. preview_order runs first.", "submit_order", "SUBMIT LIVE ORDER", false)
+	modify := mk("modify", "Modify a LIVE order (full replace)", "Replaces the order in full: --order-id, --contract, --side, --type, --tif and size are all needed.\nTake unchanged values from `ibkr order status <order_id>`.", "modify_order", "MODIFY LIVE ORDER", true)
+
+	var sex extra
+	status := &cobra.Command{Use: "status <order_id>", Short: "Current status and parameters of an order (read-only)", Args: exactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.exec(cmd, "get_order_status", &sex, View{Verbatim: true}, callOpts{missingHint: orderMissing},
+				func(t mcp.Tool) []string { return []string{pk(t, "order_id", "id") + "=" + args[0]} })
+		}}
+	sex.register(status)
+
+	var rof orderFlags
+	rules := &cobra.Command{Use: "rules --contract <id> --side BUY|SELL", Short: "Order types and times in force allowed for a contract (read-only)", Args: noArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.exec(cmd, "get_order_rules", &rof.ex, View{Verbatim: true}, callOpts{missingHint: orderMissing}, rof.kv)
+		}}
+	rof.cmd = rules
+	rules.Flags().StringVar(&rof.contract, "contract", "", "contract id (contract_id_ex)")
+	rules.Flags().StringVar(&rof.side, "side", "", "BUY or SELL")
+	rules.Flags().StringVar(&rof.orderID, "order-id", "", "working order being modified")
+	rules.Flags().BoolVar(&rof.positionClose, "position-close", false, "the order only reduces an existing position")
+	rof.ex.register(rules)
+
+	var corr, question, value string
+	var aex extra
+	answer := &cobra.Command{Use: "answer --correlation-id ID --question-id ID --value V", Short: "Answer a broker question; a confirming answer releases the LIVE action",
+		Long: "Answers a pending_question returned by submit, modify, cancel or a previous answer.\n" +
+			"Show the broker's message to the user verbatim and use the answer they choose, copied from pending_question.answers.\n" +
+			"Permission to place an order is not permission to answer its questions. Questions expire after about 2 minutes.",
+		Args: noArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			summary := "ANSWER BROKER QUESTION " + question + " with " + strconv.Quote(value)
+			return a.exec(cmd, "answer_order_question", &aex, View{Verbatim: true}, callOpts{summary: summary, missingHint: orderMissing},
+				func(t mcp.Tool) []string {
+					var kv []string
+					kvAdd(&kv, "correlation_id", corr)
+					kvAdd(&kv, "question_id", question)
+					kvAdd(&kv, "value", value)
+					return kv
+				})
+		}}
+	answer.Flags().StringVar(&corr, "correlation-id", "", "correlation_id of the result that asked")
+	answer.Flags().StringVar(&question, "question-id", "", "question_id being answered")
+	answer.Flags().StringVar(&value, "value", "", "answer, verbatim from pending_question.answers")
+	aex.register(answer)
 
 	var cof orderFlags
 	cancel := &cobra.Command{Use: "cancel --order-id <id>", Short: "Cancel a LIVE order", Args: noArgs,
@@ -122,9 +205,26 @@ func (a *App) orderCmd() *cobra.Command {
 			if name == "" {
 				return failErr("no cancel tool is available. %s", orderMissing)
 			}
-			return a.exec(cmd, name, &cof.ex, View{}, callOpts{summary: cof.summary("CANCEL LIVE ORDER"), noPreview: true, missingHint: orderMissing}, cof.kv)
+			return a.exec(cmd, name, &cof.ex, View{Verbatim: true}, callOpts{summary: cof.summary("CANCEL LIVE ORDER"), missingHint: orderMissing}, cof.kv)
 		}}
 	cof.register(cancel, true)
-	c.AddCommand(preview, submit, modify, cancel)
+	c.AddCommand(rules, preview, submit, modify, cancel, status, answer)
 	return c
+}
+
+// orderReadTool reports the live-order read tools, whose output must not be trimmed.
+func orderReadTool(name string) bool {
+	return name == "preview_order" || name == "get_order_status" || name == "get_order_rules"
+}
+
+// noteOrderResult warns on stderr when an order result is waiting for an answer.
+func (a *App) noteOrderResult(res *mcp.CallResult) {
+	if res == nil {
+		return
+	}
+	m, ok := res.Data().(map[string]any)
+	if !ok || m["pending_question"] == nil {
+		return
+	}
+	fmt.Fprintln(a.Err, "BROKER QUESTION PENDING: nothing is settled until it is answered (expires in about 2 minutes).\nShow pending_question.message to the user verbatim, then `ibkr order answer --correlation-id ID --question-id ID --value ANSWER --yes`.")
 }

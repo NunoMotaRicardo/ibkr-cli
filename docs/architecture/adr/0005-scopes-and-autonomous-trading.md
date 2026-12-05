@@ -13,4 +13,4 @@ Default scopes are `mcp.read mcp.write`. `ibkr connect --allow-orders` adds `mcp
 ## Consequences
 
 - An agent cannot enable live trading by itself: it needs a human at a terminal.
-- Even with the scope, every order needs `--yes` and is previewed interactively.
+- Even with the scope, every order needs `--yes`; submit and modify are previewed first.

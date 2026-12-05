@@ -25,7 +25,9 @@ func (k Kind) String() string {
 // run_saved_screener only executes a stored query and returns results, so it is read.
 var readPrefixes = []string{"get_", "search_", "list_", "preview_", "whats_new", "describe", "run_saved_screener"}
 
-var orderVerbs = []string{"submit", "modify", "cancel", "place", "replace", "amend"}
+// "answer" covers answer_order_question: confirming a broker question releases
+// the pending placement, modification or cancellation to the market.
+var orderVerbs = []string{"submit", "modify", "cancel", "place", "replace", "amend", "answer"}
 
 // IsOrderName reports whether a tool name looks like a live-order mutation.
 // Order-instruction tools (reviewable, not live) are plain writes.

@@ -178,6 +178,10 @@ func (c *Client) ensureInit(ctx context.Context) error {
 	return err
 }
 
+// Connect performs the handshake if needed, so a caller can tell a failure
+// before a request was sent from a failure of the request itself.
+func (c *Client) Connect(ctx context.Context) error { return c.ensureInit(ctx) }
+
 // ListTools returns every tool, following pagination.
 func (c *Client) ListTools(ctx context.Context) ([]Tool, error) {
 	if err := c.ensureInit(ctx); err != nil {

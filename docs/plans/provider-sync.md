@@ -9,7 +9,8 @@ IBKR ships connector releases often. Run this routine on every connector release
 3. `ibkr tools --refresh --diff`: lists added (`+`), removed (`-`) and changed (`~`) tools against `specs/provider/tools-snapshot.json`.
 4. For each added tool: use it immediately via `ibkr call` / `ibkr describe`; decide whether it earns a curated command (frequent, read-only or clearly gated, stable output). Classification: check `ibkr tools` shows the right `kind`; if a harmless read tool is classed write, add its annotation expectation to `specs/contracts/cli.md` notes or extend the name heuristic in `internal/mcp/safety.go` with a test.
 5. For each removed or changed tool: fix the curated command that maps to it (`internal/cli/curated.go`, `orders.go`), the tests in `internal/cli/cli_test.go` and the fake in the same file.
-6. Spot-check output shape: `ibkr <cmd> --raw` for each curated command; adjust the `View` column lists in `internal/cli`.
+6. Tool schemas can change without a new connector version, so run the diff even when `whats-new` is quiet. `go test` runs every curated command against the snapshot.
+   Spot-check output shape: `ibkr <cmd> --raw` for each curated command; adjust the `View` column lists in `internal/cli`.
 7. `ibkr tools --snapshot specs/provider/tools-snapshot.json`; review the git diff.
 8. Update `skills/ibkr/SKILL.md` / `references/commands.md`, `specs/contracts/cli.md`, `wiki/Commands.md`.
 9. Update `specs/provider/compatibility.md` and `internal/version/version.go` (provider version and date).

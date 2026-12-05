@@ -21,28 +21,28 @@ New connector tools work through `call` immediately, before this CLI gets a cura
 | `history <id> [--period 1m \| --bars 30] [--step 1d] [--type STK]` | OHLCV bars |
 | `options params <underlying_id>` | expirations |
 | `options chain <expiration_id> --min S --max S` | or `--underlying <id> --expiry YYYYMMDD` |
-| `futures <query>` | futures contracts |
-| `screener templates\|capabilities\|preview\|saved\|run` | screeners |
-| `earnings <query>`, `themes`, `topics <query>` | earnings insights, themes, investment topics |
+| `futures <underlying_id>` | futures expiries for an underlying |
+| `screener asset-classes\|templates\|capabilities\|industries\|preview\|saved\|run` | screeners (`templates`, `capabilities`, `industries` need `--selector`) |
+| `earnings <contract_id>...`, `themes --selector S`, `topics <query>` | earnings insights, themes, investment topics |
 
 ## Account
 
-`account`, `balances`, `positions`, `orders [--completed]`, `trades [--period 7d]`, `perf [--allocation]`, `flow`, `whats-new`.
+`account`, `balances`, `positions`, `orders [--completed]`, `trades [--period 7d]`, `perf [--allocation [--by SECTOR]]`, `flow`, `whats-new`.
 
 ## Managing things (need `--yes`)
 
 | Command | What it does |
 |---|---|
 | `watchlists`, `watchlist <id>` | read |
-| `watchlist create <name> [--contracts ids]`, `watchlist edit <id> --add/--remove/--name`, `watchlist delete <id>` | change |
+| `watchlist create <name> --contracts ids`, `watchlist edit <id> --add/--remove/--name`, `watchlist delete <id>` | change |
 | `alerts`, `alert <id>` | read (alerts are visible in IBKR Desktop only) |
-| `alert create k=v...`, `alert update k=v...`, `alert delete <id>`, `alert status <id> on\|off` | change |
+| `alert create k=v...`, `alert update k=v...` (full replace), `alert delete <id>...`, `alert status <id> on\|off` | change |
 | `instruction create --contract ID --side BUY --qty 1 ...` | create a reviewable order instruction (not a live order) and print its review link |
 | `instruction list`, `instruction delete <id>` | list / delete |
 
 ## Live orders (opt-in)
 
-`order preview|submit|modify|cancel`: only available with the orders scope and the AUTONOMOUS flow. See [Safety](Safety.md).
+`order rules|preview|submit|modify|cancel|status|answer`: only available with the orders scope and the AUTONOMOUS flow; stocks and single-leg equity/index options only. See [Safety](Safety.md).
 
 ## Meta
 
@@ -50,6 +50,6 @@ New connector tools work through `call` immediately, before this CLI gets a cura
 
 ## Exit codes
 
-0 ok, 1 error, 2 usage, 3 not connected or expired (run `ibkr connect`), 4 confirmation required (add `--yes` after you agree), 5 ambiguous order outcome (check `ibkr orders`, do not retry).
+0 ok, 1 error, 2 usage, 3 not connected or expired (run `ibkr connect`), 4 confirmation required (add `--yes` after you agree), 5 ambiguous order outcome (check `ibkr orders --completed`, do not retry).
 
 Every curated command also accepts `--arg key=value` and `--args-json` for provider parameters it does not know yet.

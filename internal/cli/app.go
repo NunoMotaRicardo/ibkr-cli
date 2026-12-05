@@ -312,40 +312,104 @@ func (a *App) callTool(ctx context.Context, tool mcp.Tool, args map[string]any, 
 		warn := ""
 		if kind == mcp.KindOrder {
 			warn = " This can place, change or cancel a LIVE order."
+			if o.summary != "" {
+				warn += "\narguments: " + compactArgs(args)
+			}
 		}
 		return nil, &ExitErr{ExitConfirm, fmt.Sprintf("confirmation required (%s tool): would %s.%s\nRe-run with --yes to execute.", kind, sum, warn)}
 	}
-	if kind == mcp.KindOrder && a.InTTY && !o.noPreview && tool.Name != "preview_order" {
-		if c, err := a.toolCache(ctx, false); err == nil {
-			if _, ok := c.Find("preview_order"); ok {
-				fmt.Fprintln(a.Err, "Previewing order first (preview_order):")
-				pr, perr := a.mcpClient().CallTool(ctx, "preview_order", args)
-				if perr != nil {
-					return nil, failErr("preview_order failed, not submitting: %v", perr)
-				}
-				fmt.Fprintln(a.Err, strings.TrimSpace(pr.Text()))
-				if pr.IsError {
-					return nil, failErr("preview_order reported an error, not submitting")
-				}
+	if kind == mcp.KindOrder {
+		if needsPreview(tool.Name) && !o.noPreview {
+			if err := a.previewFirst(ctx, args); err != nil {
+				return nil, err
 			}
+		}
+		// Handshake first: a failure here means the order was never sent.
+		if err := a.mcpClient().Connect(ctx); err != nil {
+			return nil, err
 		}
 	}
 	res, err := a.mcpClient().CallTool(ctx, tool.Name, args)
 	if err != nil {
-		var te *mcp.TransportError
-		var he *mcp.HTTPStatusError
-		if kind == mcp.KindOrder && (errors.As(err, &te) || (errors.As(err, &he) && he.Status >= 500)) {
-			return nil, &ExitErr{ExitAmbiguous, fmt.Sprintf("outcome unknown: %v\nThe order may or may not have been placed. NOT retrying. Check `ibkr orders` and `ibkr trades` before doing anything else.", err)}
+		if kind == mcp.KindOrder && !notSent(err) {
+			return nil, ambiguous(err.Error())
 		}
+		var te *mcp.TransportError
 		if errors.As(err, &te) && kind != mcp.KindRead {
 			return nil, failErr("%v\n(this was a %s call; check the current state before retrying)", err, kind)
 		}
 		return nil, err
 	}
 	if res.IsError {
+		if kind == mcp.KindOrder {
+			// The broker may have accepted the request before reporting an error.
+			return res, ambiguous(tool.Name + " returned an error: " + strings.TrimSpace(res.Text()))
+		}
 		return res, failErr("%s returned an error: %s", tool.Name, truncate(strings.TrimSpace(res.Text()), 600))
 	}
 	return res, nil
+}
+
+func ambiguous(why string) error {
+	return &ExitErr{ExitAmbiguous, "outcome unknown: " + why + "\nThe order action may or may not have taken effect. NOT retrying. Check `ibkr orders --completed`, `ibkr order status <order_id>` and `ibkr trades` before doing anything else."}
+}
+
+// notSent reports errors that prove an order request was rejected unprocessed:
+// no usable credentials, an HTTP 4xx, or a JSON-RPC request-level error.
+func notSent(err error) bool {
+	if errors.Is(err, auth.ErrNotConnected) || errors.Is(err, auth.ErrAuthExpired) {
+		return true
+	}
+	var he *mcp.HTTPStatusError
+	if errors.As(err, &he) {
+		return he.Status >= 400 && he.Status < 500
+	}
+	var re *mcp.RPCError
+	if errors.As(err, &re) {
+		switch re.Code {
+		case -32700, -32600, -32601, -32602:
+			return true
+		}
+	}
+	return false
+}
+
+// needsPreview reports the order tools whose arguments describe a new order state.
+func needsPreview(name string) bool { return name == "submit_order" || name == "modify_order" }
+
+// previewFirst runs preview_order with the order's arguments and aborts on any
+// preview error. Arguments preview_order does not declare (order_id) are dropped.
+func (a *App) previewFirst(ctx context.Context, args map[string]any) error {
+	c, err := a.toolCache(ctx, false)
+	if err != nil {
+		return err
+	}
+	pt, ok := c.Find("preview_order")
+	if !ok {
+		return nil
+	}
+	pargs := map[string]any{}
+	props, _ := pt.InputSchema["properties"].(map[string]any)
+	for k, v := range args {
+		if _, ok := props[k]; ok || len(props) == 0 {
+			pargs[k] = v
+		}
+	}
+	fmt.Fprintln(a.Err, "Previewing order first (preview_order):")
+	pr, err := a.mcpClient().CallTool(ctx, "preview_order", pargs)
+	if err != nil {
+		return failErr("preview_order failed, nothing was submitted: %v", err)
+	}
+	fmt.Fprintln(a.Err, strings.TrimSpace(pr.Text()))
+	if pr.IsError {
+		return failErr("preview_order reported an error, nothing was submitted")
+	}
+	if m, ok := pr.Data().(map[string]any); ok {
+		if errs, ok := m["errors"].([]any); ok && len(errs) > 0 {
+			return failErr("preview_order returned errors, nothing was submitted")
+		}
+	}
+	return nil
 }
 
 func compactArgs(args map[string]any) string {
@@ -359,7 +423,7 @@ func (a *App) emit(res *mcp.CallResult, v View) error {
 }
 
 func (a *App) emitData(data any, v View, res *mcp.CallResult) error {
-	if a.opts.raw {
+	if a.opts.raw || (v.Verbatim && a.opts.fields == "") {
 		if res != nil && res.StructuredContent == nil && !isJSONish(data) {
 			fmt.Fprintln(a.Out, strings.TrimSpace(res.Text()))
 			return nil

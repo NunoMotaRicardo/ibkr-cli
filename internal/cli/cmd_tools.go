@@ -169,8 +169,14 @@ func (a *App) callCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := a.emit(res, View{}); err != nil {
+			view := View{}
+			orderish := mcp.Classify(t) == mcp.KindOrder || orderReadTool(t.Name)
+			view.Verbatim = orderish
+			if err := a.emit(res, view); err != nil {
 				return err
+			}
+			if orderish {
+				a.noteOrderResult(res)
 			}
 			a.printLinks(res, "Link")
 			return nil

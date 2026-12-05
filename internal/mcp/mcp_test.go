@@ -36,6 +36,8 @@ func TestClassify(t *testing.T) {
 		{Tool{Name: "modify_order"}, KindOrder},
 		{Tool{Name: "cancel_order"}, KindOrder},
 		{Tool{Name: "cancel_all"}, KindOrder},
+		{Tool{Name: "answer_order_question"}, KindOrder},
+		{Tool{Name: "get_order_status"}, KindRead},
 		{Tool{Name: "mystery_tool"}, KindWrite},
 		{Tool{Name: "mystery_tool", Annotations: &Annotations{ReadOnlyHint: bp(true)}}, KindRead},
 		{Tool{Name: "get_thing", Annotations: &Annotations{ReadOnlyHint: bp(false)}}, KindWrite},
@@ -236,10 +238,10 @@ func TestCommittedSnapshotLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.ToolCount != 49 || len(s.Tools) != 49 {
+	if s.ToolCount != 56 || len(s.Tools) != 56 {
 		t.Fatalf("tool count %d/%d", s.ToolCount, len(s.Tools))
 	}
-	// the seed signatures must match what Signature() produces from a live-like schema
+	// the committed signatures must match what Signature() produces from a live-like schema
 	live := []Tool{{Name: "get_account_orders", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"show_completed": map[string]any{"type": "boolean", "description": "x"}}, "required": []any{}}}}
 	d := DiffSnapshot(s, live)
 	for _, c := range d.Changed {

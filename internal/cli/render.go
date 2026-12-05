@@ -17,6 +17,8 @@ type View struct {
 	Cols     []string // preferred row columns, in order
 	Scalars  []string // preferred keys when the response is a single object
 	Hide     []string // keys never shown by default
+	SortBy   string   // row key to sort lists by, ascending
+	Verbatim bool     // print the whole response untrimmed (unless --fields is given)
 }
 
 // Result is a normalized, trimmed response ready for output.
@@ -188,6 +190,9 @@ func extract(data any, v View, fields []string, limit int) *Result {
 			} else {
 				res.Rows = append(res.Rows, map[string]any{"value": r})
 			}
+		}
+		if v.SortBy != "" {
+			sort.SliceStable(res.Rows, func(i, j int) bool { return fmtValue(res.Rows[i][v.SortBy]) < fmtValue(res.Rows[j][v.SortBy]) })
 		}
 		if limit > 0 && len(res.Rows) > limit {
 			res.Rows = res.Rows[:limit]

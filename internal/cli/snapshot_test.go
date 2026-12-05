@@ -1,0 +1,260 @@
+package cli
+
+import (
+	"net/http"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/NunoMotaRicardo/ibkr-cli/internal/mcp"
+	"github.com/NunoMotaRicardo/ibkr-cli/internal/testfake"
+)
+
+const snapshotFile = "../../specs/provider/tools-snapshot.json"
+
+// snapshotIBKR is a fake exposing the committed provider schemas, so curated
+// commands are checked against real parameter names rather than invented ones.
+func snapshotIBKR(t *testing.T) *testfake.Fake {
+	t.Helper()
+	s, err := mcp.ReadSnapshot(snapshotFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := testfake.New()
+	t.Cleanup(f.Close)
+	for _, st := range s.Tools {
+		f.Tools = append(f.Tools, testfake.Tool(st.Name, st.Summary, st.InputSchema, st.ReadOnly))
+		f.Handlers[st.Name] = func(map[string]any) (string, bool) { return `{}`, false }
+	}
+	f.Handlers["get_watchlist"] = func(map[string]any) (string, bool) {
+		return `{"name":"Tech","hash":"h","instruments":[{"contract_id_ex":"8314","contract_description":"IBM"},{"contract_id_ex":"495512552@CME","contract_description":"ES"}]}`, false
+	}
+	f.Handlers["get_option_parameters"] = func(map[string]any) (string, bool) {
+		return `{"expirations":[{"id":"X1","date":"20270115"}]}`, false
+	}
+	return f
+}
+
+// TestCuratedCommandsMatchSnapshot runs every curated command line against the
+// real schemas and checks the arguments that reach the server.
+func TestCuratedCommandsMatchSnapshot(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	type m = map[string]any
+	live := []string{"--contract", "8314", "--side", "BUY", "--qty", "1", "--type", "LMT", "--price", "10", "--tif", "DAY"}
+	liveArgs := m{"contract_id_ex": "8314", "side": "BUY", "size": 1.0, "order_type": "LIMIT", "limit_price": 10.0, "tif": "DAY"}
+	cases := []struct {
+		line []string
+		tool string
+		want m // nil: only require success
+	}{
+		{[]string{"search", "AAPL"}, "search_contracts", m{"query": "AAPL"}},
+		{[]string{"quote", "8314"}, "get_price_snapshot", m{"contract_id": 8314.0}},
+		{[]string{"history", "8314"}, "get_price_history", nil},
+		{[]string{"account"}, "get_account_summary", nil},
+		{[]string{"balances"}, "get_account_balances", nil},
+		{[]string{"positions"}, "get_account_positions", nil},
+		{[]string{"orders", "--completed"}, "get_account_orders", m{"show_completed": true}},
+		{[]string{"trades", "--period", "7d"}, "get_account_trades", m{"period": "DAYS_7"}},
+		{[]string{"perf"}, "get_pa_performance_all_periods", nil},
+		{[]string{"perf", "--allocation"}, "get_pa_allocation", m{"type": "ASSET_CLASS"}},
+		{[]string{"perf", "--allocation", "--by", "sector"}, "get_pa_allocation", m{"type": "SECTOR"}},
+		{[]string{"flow"}, "get_flow_type", nil},
+		{[]string{"whats-new"}, "whats_new", nil},
+		{[]string{"futures", "8314"}, "search_futures", m{"underlying_contract_id": 8314.0}},
+		{[]string{"futures", "8314", "--expired", "--all-contracts"}, "search_futures", m{"underlying_contract_id": 8314.0, "include_expired": true, "representative_only": false}},
+		{[]string{"earnings", "8314", "265598", "--type", "recap", "--size", "3"}, "search_earnings_insights", m{"contract_ids": []any{8314.0, 265598.0}, "type": "recap", "size": 3.0}},
+		{[]string{"earnings", "--id", "abc"}, "get_earnings_insight", m{"id": "abc"}},
+		{[]string{"themes", "--selector", "S"}, "get_screener_themes", m{"selector": "S"}},
+		{[]string{"themes", "--id", "k"}, "get_theme_details", m{"key": "k"}},
+		{[]string{"themes", "--company", "8314"}, "get_company_themes", m{"contract_id": 8314.0}},
+		{[]string{"topics", "solar"}, "search_investment_topics", m{"query": "solar"}},
+		{[]string{"options", "params", "8314"}, "get_option_parameters", nil},
+		{[]string{"options", "chain", "--underlying", "8314", "--expiry", "20270115"}, "get_option_data", m{"expiration_id": "X1"}},
+		{[]string{"screener", "asset-classes"}, "get_screener_asset_classes", nil},
+		{[]string{"screener", "templates", "--selector", "S"}, "get_screener_templates", m{"selector": "S"}},
+		{[]string{"screener", "capabilities", "--selector", "S"}, "get_screener_capabilities", m{"selector": "S"}},
+		{[]string{"screener", "industries", "--selector", "S"}, "get_screener_industries", m{"selector": "S"}},
+		{[]string{"screener", "saved"}, "list_saved_screeners", nil},
+		{[]string{"screener", "run", "2"}, "run_saved_screener", m{"screener_id": "2"}},
+		{[]string{"screener", "preview", "selector=S", "locations=L"}, "preview_screener", m{"selector": "S", "locations": []any{"L"}}},
+		{[]string{"watchlists"}, "get_watchlists", nil},
+		{[]string{"watchlist", "7"}, "get_watchlist", m{"id": "7"}},
+		{[]string{"watchlist", "create", "n", "--contracts", "8314", "--yes"}, "create_watchlist", m{"name": "n", "instruments": []any{"8314"}}},
+		{[]string{"watchlist", "edit", "7", "--add", "265598", "--yes"}, "edit_watchlist", m{"id": "7", "name": "Tech", "instruments": []any{"8314", "495512552@CME", "265598"}}},
+		{[]string{"watchlist", "edit", "7", "--remove", "495512552", "--name", "New", "--yes"}, "edit_watchlist", m{"id": "7", "name": "New", "instruments": []any{"8314"}}},
+		{[]string{"watchlist", "delete", "7", "--yes"}, "delete_watchlist", m{"id": "7"}},
+		{[]string{"alerts"}, "get_alerts", nil},
+		{[]string{"alert", "5"}, "get_alert", m{"id": "5"}},
+		{[]string{"alert", "create", "symbol=A", "condition_type=LAST", "operator=GTE", "value=1", "--yes"}, "create_alert", nil},
+		{[]string{"alert", "update", "id=5", "symbol=A", "condition_type=LAST", "operator=GTE", "value=1", "--yes"}, "update_alert", nil},
+		{[]string{"alert", "delete", "5", "6", "--yes"}, "delete_alert", m{"ids": []any{"5", "6"}}},
+		{[]string{"alert", "status", "5", "off", "--yes"}, "set_alert_status", m{"ids": []any{"5"}, "action": "PAUSE"}},
+		{[]string{"instruction", "list"}, "get_order_instructions", nil},
+		{[]string{"instruction", "create", "--contract", "8314", "--side", "buy", "--qty", "1", "--type", "LMT", "--price", "10", "--tif", "GTC", "--yes"}, "create_order_instruction",
+			m{"contract_id_ex": "8314", "side": "BUY", "quantity": 1.0, "order_type": "LIMIT", "limit_price": 10.0, "time_in_force": "GTC"}},
+		{[]string{"instruction", "delete", "3", "--yes"}, "delete_order_instruction", m{"id": "3"}},
+		{[]string{"order", "rules", "--contract", "8314", "--side", "buy", "--position-close"}, "get_order_rules", m{"contract_id_ex": "8314", "side": "BUY", "is_position_close": true}},
+		{append([]string{"order", "preview"}, live...), "preview_order", liveArgs},
+		{append([]string{"order", "submit", "--yes"}, live...), "submit_order", liveArgs},
+		{[]string{"order", "submit", "--contract", "8314", "--side", "SELL", "--cash-size", "100", "--type", "STP_LMT", "--price", "9", "--stop-price", "9.5", "--tif", "DAY", "--outside-rth=false", "--yes"}, "submit_order",
+			m{"contract_id_ex": "8314", "side": "SELL", "cash_size": 100.0, "order_type": "STOP_LIMIT", "limit_price": 9.0, "stop_price": 9.5, "tif": "DAY", "outside_rth": false}},
+		{append([]string{"order", "modify", "--order-id", "9", "--yes"}, live...), "modify_order", nil},
+		{[]string{"order", "status", "9"}, "get_order_status", m{"order_id": "9"}},
+		{[]string{"order", "cancel", "--order-id", "9", "--yes"}, "cancel_order", m{"order_id": "9"}},
+		{[]string{"order", "answer", "--correlation-id", "c", "--question-id", "q", "--value", "Yes", "--yes"}, "answer_order_question", m{"correlation_id": "c", "question_id": "q", "value": "Yes"}},
+	}
+	for _, c := range cases {
+		before := len(f.CallsTo(c.tool))
+		if code := e.run(c.line...); code != 0 {
+			t.Errorf("%v: exit %d: %s", c.line, code, e.err.String())
+			continue
+		}
+		calls := f.CallsTo(c.tool)
+		if len(calls) <= before {
+			t.Errorf("%v: %s not called", c.line, c.tool)
+			continue
+		}
+		if got := calls[len(calls)-1].Args; c.want != nil && !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%v: args %#v want %#v", c.line, got, c.want)
+		}
+	}
+}
+
+// Only these snapshot tools can move a live order; a new one must be reviewed.
+func TestSnapshotOrderTools(t *testing.T) {
+	s, err := mcp.ReadSnapshot(snapshotFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, st := range s.Tools {
+		if mcp.Classify(mcp.Tool{Name: st.Name, Annotations: &mcp.Annotations{ReadOnlyHint: st.ReadOnly}}) == mcp.KindOrder {
+			got = append(got, st.Name)
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"answer_order_question", "cancel_order", "modify_order", "submit_order"}; !slices.Equal(got, want) {
+		t.Fatalf("order tools %v want %v", got, want)
+	}
+}
+
+func TestOrderCommandsGatedWithoutYes(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	for _, line := range [][]string{
+		{"order", "answer", "--correlation-id", "c", "--question-id", "q", "--value", "Yes"},
+		{"call", "answer_order_question", "correlation_id=c", "question_id=q", "value=Yes"},
+		{"order", "cancel", "--order-id", "9"},
+	} {
+		if code := e.run(line...); code != 4 || !strings.Contains(e.err.String(), "LIVE") || (line[0] == "order" && !strings.Contains(e.err.String(), "arguments:")) {
+			t.Errorf("%v: %d %s", line, code, e.err.String())
+		}
+	}
+	if len(f.Calls) != 0 {
+		t.Fatalf("sent without --yes: %v", f.Calls)
+	}
+}
+
+func TestOrderErrorResultIsAmbiguous(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Handlers["answer_order_question"] = func(map[string]any) (string, bool) { return "question expired", true }
+	f.Handlers["cancel_order"] = func(map[string]any) (string, bool) { return "broker timeout", true }
+	e := newEnv(t, f, true)
+	for _, line := range [][]string{
+		{"order", "answer", "--correlation-id", "c", "--question-id", "q", "--value", "Yes", "--yes"},
+		{"call", "cancel_order", "order_id=9", "--yes"},
+	} {
+		if code := e.run(line...); code != 5 || !strings.Contains(e.err.String(), "NOT retrying") {
+			t.Errorf("%v: %d %s", line, code, e.err.String())
+		}
+	}
+	if len(f.CallsTo("answer_order_question")) != 1 || len(f.CallsTo("cancel_order")) != 1 {
+		t.Fatalf("retried: %v", f.Calls)
+	}
+	// a request the server rejected as invalid never ran
+	delete(f.Handlers, "cancel_order")
+	if code := e.run("order", "cancel", "--order-id", "9", "--yes"); code != 1 {
+		t.Fatalf("rpc invalid params: %d %s", code, e.err.String())
+	}
+}
+
+func TestAnswerTimeoutNotRetried(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Hang["answer_order_question"] = true
+	e := newEnv(t, f, true)
+	e.app.HC = &http.Client{}
+	code := e.app.Execute([]string{"--server", f.MCPURL(), "--timeout", "200ms", "order", "answer", "--correlation-id", "c", "--question-id", "q", "--value", "Yes", "--yes"})
+	if code != 5 || len(f.CallsTo("answer_order_question")) != 1 {
+		t.Fatalf("%d %v %s", code, f.Calls, e.err.String())
+	}
+}
+
+func TestModifyPreviewAndPreviewErrors(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	line := []string{"order", "modify", "--order-id", "9", "--contract", "8314", "--side", "BUY", "--qty", "1", "--type", "MKT", "--tif", "DAY", "--yes"}
+	if code := e.run(line...); code != 0 {
+		t.Fatalf("%d %s", code, e.err.String())
+	}
+	p := f.CallsTo("preview_order")
+	if len(p) != 1 || p[0].Args["order_id"] != nil || p[0].Args["contract_id_ex"] != "8314" {
+		t.Fatalf("preview args %v", p)
+	}
+	if f.CallsTo("modify_order")[0].Args["order_id"] != "9" {
+		t.Fatal("modify lost order_id")
+	}
+	f.Handlers["preview_order"] = func(map[string]any) (string, bool) { return `{"errors":[{"text":"no funds"}]}`, false }
+	if code := e.run(line...); code != 1 || !strings.Contains(e.err.String(), "no funds") || len(f.CallsTo("modify_order")) != 1 {
+		t.Fatalf("preview errors ignored: %d %s", code, e.err.String())
+	}
+}
+
+func TestPendingQuestionShownVerbatim(t *testing.T) {
+	f := snapshotIBKR(t)
+	long := strings.Repeat("price  cap warning ", 30) + "END"
+	f.Handlers["submit_order"] = func(map[string]any) (string, bool) {
+		return `{"correlation_id":"c1","pending_question":{"question_id":"q1","message":"` + long + `","answers":["Yes","No"]}}`, false
+	}
+	e := newEnv(t, f, true)
+	for _, extra := range [][]string{nil, {"--json"}} {
+		line := append([]string{"order", "submit", "--contract", "8314", "--side", "BUY", "--qty", "1", "--type", "MKT", "--tif", "DAY", "--yes"}, extra...)
+		if code := e.run(line...); code != 0 {
+			t.Fatalf("%d %s", code, e.err.String())
+		}
+		if !strings.Contains(e.out.String(), long) || !strings.Contains(e.out.String(), "c1") || !strings.Contains(e.err.String(), "BROKER QUESTION PENDING") {
+			t.Fatalf("out=%s err=%s", e.out.String(), e.err.String())
+		}
+	}
+}
+
+func TestWatchlistEditRefusesUnreadableList(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Handlers["get_watchlist"] = func(map[string]any) (string, bool) { return `{"name":"Tech","instruments":[{"symbol":"IBM"}]}`, false }
+	e := newEnv(t, f, true)
+	if code := e.run("watchlist", "edit", "7", "--add", "1", "--yes"); code != 1 || len(f.CallsTo("edit_watchlist")) != 0 {
+		t.Fatalf("%d %s", code, e.err.String())
+	}
+}
+
+func TestWatchlistEditNeedsYes(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	if code := e.run("watchlist", "edit", "7", "--remove", "8314"); code != 4 || len(f.CallsTo("edit_watchlist")) != 0 || !strings.Contains(e.err.String(), "495512552@CME") {
+		t.Fatalf("%d %s", code, e.err.String())
+	}
+	if code := e.run("watchlist", "edit", "7", "--remove", "999", "--yes"); code != 2 {
+		t.Fatalf("unknown id: %d", code)
+	}
+}
+
+func TestTickerRejectedWhereIDNeeded(t *testing.T) {
+	f := snapshotIBKR(t)
+	e := newEnv(t, f, true)
+	for _, line := range [][]string{{"earnings", "AAPL"}, {"futures", "ES"}} {
+		if code := e.run(line...); code != 2 || !strings.Contains(e.err.String(), "ibkr search") {
+			t.Errorf("%v: %d %s", line, code, e.err.String())
+		}
+	}
+}

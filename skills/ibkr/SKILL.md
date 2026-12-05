@@ -13,7 +13,9 @@ description: Use for Interactive Brokers (IBKR) tasks through the `ibkr` CLI - a
 - Several logins (e.g. live and paper) are profiles: `ibkr profiles` lists them. Once more than one exists, every command needs `--profile <name>` (or `IBKR_PROFILE`); exit 2 listing profiles means ask the user which one. Never pick a profile for orders or writes on your own. One profile per IBKR login: two accounts of the same login cannot be connected at once (connecting one revokes the other, `invalid_grant`); ask the user to reconnect and pick the account.
 - Exit 3 = not connected or access expired. Ask the user to run `ibkr connect` themselves in a terminal (it opens a browser; you cannot do it). Then retry.
 - Exit 4 = confirmation required. Show the user the printed summary, get an explicit yes, then repeat the command with `--yes`. One yes = one execution. Never add `--yes` on your own.
-- Exit 5 = an order call had an unknown outcome. Do NOT retry. Run `ibkr orders` and `ibkr trades` and report.
+- Exit 5 = an order call had an unknown outcome. Do NOT retry. Run `ibkr orders --completed` and `ibkr trades` and report.
+- Live order sequence: `ibkr order rules`, `ibkr order preview`, user approval, `ibkr order submit` with identical flags. Never substitute an order type, time in force or size the user did not ask for.
+- A `pending_question` means nothing is settled (expires in ~2 min). Show its message verbatim and answer with `ibkr order answer` using the user's choice. Permission to place an order is not permission to answer; only answer unasked if the user explicitly allowed that.
 - Live orders (`ibkr order ...`) exist only if the user opted in (`connect --allow-orders`) and the account is on the AUTONOMOUS flow. Otherwise use `ibkr instruction create`, which only creates a reviewable instruction.
 - ALWAYS show the user the `Review link:` URL that `instruction create` prints.
 - Never show `*_ex` ids or expiration ids to the user; present symbol, expiry date and strike.
@@ -25,13 +27,14 @@ description: Use for Interactive Brokers (IBKR) tasks through the `ibkr` CLI - a
 ibkr status                              connection, scopes, expiry, flow type
 ibkr positions | balances | account      holdings, cash, summary
 ibkr orders [--completed] | trades --period 7d
+ibkr futures <underlying_id>; ibkr screener asset-classes
 ibkr search AAPL                         find contract_id (match symbol exactly)
 ibkr quote <contract_id>... [--data last,bid_ask,change]
 ibkr history <contract_id> --period 3m --step 1d
 ibkr options params <underlying_id>; ibkr options chain --underlying <id> --expiry YYYYMMDD --min 180 --max 200
-ibkr watchlists | alerts | screener saved | earnings AAPL | perf
+ibkr watchlists | alerts | screener saved | earnings <id> | perf
 ibkr tools --search <word>; ibkr describe <tool>; ibkr call <tool> k=v
 ```
-Futures and futures options need `--exchange` (from `search`/`futures`). Writes (`alert create`, `watchlist edit`, `instruction create` ...) need `--yes` after user approval.
+Futures and futures options need `--exchange` (from `search`/`futures`). Fetch only what the question needs and reuse results. Writes (`alert create`, `watchlist edit`, `instruction create` ...) need `--yes` after user approval.
 
 Details: `references/commands.md`.

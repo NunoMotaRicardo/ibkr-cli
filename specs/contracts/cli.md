@@ -1,6 +1,6 @@
 # Contract: CLI commands, flags, exit codes
 
-Binary: `ibkr`. Every command accepts the global flags. Provider parameter names below are the ones known on 2026-11-12; curated commands look parameter names up in the live tool schema (so renames degrade gracefully) and every curated command also accepts `--arg key=value` (repeatable) and `--args-json '{...}'` for parameters this CLI does not know yet.
+Binary: `ibkr`. Every command accepts the global flags. Provider parameter names below are the ones known on 2026-12-05 (`specs/provider/tools-snapshot.json`; tests run every curated command against it); curated commands look parameter names up in the live tool schema (so renames degrade gracefully) and every curated command also accepts `--arg key=value` (repeatable) and `--args-json '{...}'` for parameters this CLI does not know yet.
 
 ## Global flags
 
@@ -33,7 +33,7 @@ A profile is one stored login (one IBKR user, for example live and paper). Names
 | 2 | usage error (unknown command/flag/tool, bad argument, argument fails schema validation) |
 | 3 | not connected or authorization expired/revoked: run `ibkr connect` |
 | 4 | confirmation required: a write/order tool was called without `--yes`; a one-line summary is printed to stderr and nothing is sent |
-| 5 | ambiguous outcome of a live-order call (timeout, connection loss, HTTP 5xx); the call is never retried; check `ibkr orders` / `ibkr trades` |
+| 5 | ambiguous outcome of a live-order call (error result, timeout, connection loss, HTTP 5xx, unusable response); the call is never retried; check `ibkr orders --completed` / `ibkr order status` / `ibkr trades` |
 
 The CLI never prompts when stdin is not a TTY. `connect` is the only command that may prompt (scope confirmation, manual paste).
 
@@ -76,27 +76,29 @@ Read commands:
 | `alerts`, `alert <id>` | `get_alerts`, `get_alert` | alerts are visible in IBKR Desktop only |
 | `options params <underlying_contract_id> [--type OPT\|FOP] [--exchange X]` | `get_option_parameters` | columns date, regular, trading_class, id (id feeds `options chain`; not for end users) |
 | `options chain <expiration_id> [--min S] [--max S]` | `get_option_data` | or `--underlying ID --expiry YYYYMMDD [--trading-class C] [--type] [--exchange]` to resolve the expiration id; `*_ex` ids hidden unless requested with `--fields` |
-| `futures <query>` | `search_futures` | |
-| `screener templates\|capabilities\|saved` | `get_screener_templates`, `get_screener_capabilities`, `list_saved_screeners` | |
+| `futures <underlying_contract_id> [--expired] [--all-contracts]` | `search_futures` | sorted by `contract_month`; columns contract_month, last_trading_date, exchange, contract_id, contract_id_ex (`symbol` omitted: identical for every expiry) |
+| `screener asset-classes`, `screener templates\|capabilities\|industries --selector S`, `screener saved` | `get_screener_asset_classes`, `get_screener_templates`, `get_screener_capabilities`, `get_screener_industries`, `list_saved_screeners` | all but `saved` printed untrimmed |
 | `screener preview [k=v...]`, `screener run <id>` | `preview_screener`, `run_saved_screener` | |
-| `earnings <query>` / `earnings --id ID` | `search_earnings_insights` / `get_earnings_insight` | |
-| `themes [--id ID \| --company CONTRACT]` | `get_screener_themes` / `get_theme_details` / `get_company_themes` | |
+| `earnings <contract_id>... [--type preview\|recap] [--start T] [--end T] [--size N] [--offset N]` / `earnings --id ID` | `search_earnings_insights` / `get_earnings_insight` | tickers are a usage error; the single report is printed untrimmed |
+| `themes --selector S \| --id KEY \| --company CONTRACT` | `get_screener_themes` / `get_theme_details` / `get_company_themes` | `KEY` comes from `topics` |
 | `topics <query>` | `search_investment_topics` | |
-| `perf [--allocation]` | `get_pa_performance_all_periods` / `get_pa_allocation` | |
+| `perf [--allocation [--by B]]` | `get_pa_performance_all_periods` / `get_pa_allocation` | `--by` -> `type`, default `ASSET_CLASS`; allocation is printed untrimmed |
 | `flow` | `get_flow_type` | REVIEW_AND_APPROVE or AUTONOMOUS |
 | `whats-new` | `whats_new` | |
 | `instruction list` | `get_order_instructions` | prints review links |
-| `order preview --contract ID --side S --qty N [--type T --price P --tif TIF]` | `preview_order` | read-only; only exists with the orders scope + AUTONOMOUS flow |
+| `order preview --contract ID --side S --qty N\|--cash-size C --type T --tif TIF [--price P] [--stop-price P] [--outside-rth] [--position-close]` | `preview_order` | read-only; this and the next two exist only with the orders scope + AUTONOMOUS flow |
+| `order rules --contract ID --side S [--order-id ID] [--position-close]` | `get_order_rules` | |
+| `order status <order_id>` | `get_order_status` | |
 
 Write commands (need `--yes`, else exit 4):
 
 | Command | Tool |
 |---|---|
-| `watchlist create <name> [--contracts ids]` | `create_watchlist` |
-| `watchlist edit <id> [--name N] [--add ids] [--remove ids]` | `edit_watchlist` |
+| `watchlist create <name> --contracts ids` | `create_watchlist` |
+| `watchlist edit <id> [--name N] [--add ids] [--remove ids]` | `get_watchlist` then `edit_watchlist` (full replace; aborts with exit 1 if any current instrument id cannot be read) |
 | `watchlist delete <id>` | `delete_watchlist` |
 | `alert create [k=v...]`, `alert update [k=v...]` | `create_alert`, `update_alert` |
-| `alert delete <id>`, `alert status <id> on\|off` | `delete_alert`, `set_alert_status` |
+| `alert delete <id>...`, `alert status <id> on\|off` | `delete_alert` (`ids`), `set_alert_status` (`ids`, `action` RESUME/PAUSE) |
 | `instruction create --contract ID --side S --qty N [...]` | `create_order_instruction` (reviewable instruction, NOT a live order; only valid when `ibkr flow` = REVIEW_AND_APPROVE; always prints `Review link:`) |
 | `instruction delete <id>` | `delete_order_instruction` |
 | `call <any write tool>` | classified as below |
@@ -105,15 +107,23 @@ Order commands (need `--yes`; live money):
 
 | Command | Tool |
 |---|---|
-| `order submit --contract ID --side S --qty N [...]` | `submit_order` |
-| `order modify --order-id ID [...]` | `modify_order` |
+| `order submit` (flags as `order preview`) | `submit_order` |
+| `order modify --order-id ID` plus every `order preview` flag (full replace) | `modify_order` |
 | `order cancel --order-id ID` | first tool whose name starts with `cancel` |
+| `order answer --correlation-id ID --question-id ID --value V` | `answer_order_question` |
 
-If the tool does not exist (no `mcp.orders.submit` scope, or not AUTONOMOUS flow) the command exits 1 explaining the scope and flow required. In an interactive terminal `submit`/`modify` first run `preview_order` (if it exists) and print it to stderr; any preview error aborts. A transport error, timeout or HTTP 5xx on an order call exits 5 and is never retried.
+If the tool does not exist (no `mcp.orders.submit` scope, or not AUTONOMOUS flow) the command exits 1 explaining the scope and flow required.
+
+- `--type` accepts `LMT`, `MKT`, `STP`, `STP_LMT` as aliases of `LIMIT`, `MARKET`, `STOP`, `STOP_LIMIT` (instructions allow only the first two).
+- With `--yes`, `submit` and `modify` (also through `call`) first run `preview_order` with the arguments it declares and print it to stderr. A preview failure, error result or non-empty `errors` exits 1 and nothing is submitted.
+- For order calls, an error result, lost or unusable response, or HTTP 5xx exits 5. Exit 1 is used only when the request provably did not run (handshake failure, HTTP 4xx, JSON-RPC parse/request/method/params error).
+- Results of order tools, `preview_order`, `get_order_status` and `get_order_rules` are printed as the provider's whole response (no truncation or hidden ids) unless `--fields` is given.
+- A result with `pending_question` exits 0 and prints a stderr notice: nothing is settled until `order answer`.
+- The exit 4 message of a curated order command includes the exact arguments that would be sent.
 
 ## Tool classification
 
-1. Name looks like a live-order mutation (`submit_*order*`, `modify_*order*`, `cancel*`, `place_*order*`, `replace_*`, `amend_*`; anything containing `instruction` is excluded) -> **order**, regardless of annotations.
+1. Name looks like a live-order mutation (`submit_*order*`, `modify_*order*`, `cancel*`, `place_*order*`, `replace_*`, `amend_*`, `answer_*order*`; anything containing `instruction` is excluded) -> **order**, regardless of annotations.
 2. MCP annotations when present: `destructiveHint: true` -> write; `readOnlyHint: true` -> read; `readOnlyHint: false` -> write.
 3. Otherwise by name: prefixes `get_`, `search_`, `list_`, `preview_`, `whats_new`, `describe`, and the name `run_saved_screener` -> read; everything else -> write (`provide_customer_feedback`, `create_*`, `update_*`, `delete_*`, `set_*`, `edit_*`, ...).
 

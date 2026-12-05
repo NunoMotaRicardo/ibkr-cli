@@ -7,6 +7,23 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+### Fixed
+- Curated commands that could not work against the connector's tool schemas: `earnings`, `futures`, `themes`, `themes --id`, `screener templates|capabilities`, `perf --allocation`, `watchlist edit`, `alert delete`, `alert status`.
+- `answer_order_question` is classified as a live-order tool.
+- An error result from an order tool now exits 5 (unknown outcome), not 1.
+- `order modify` preview no longer sends `order_id` to `preview_order`.
+- `watchlist` shows instrument ids; `futures` shows contract month and last trading date.
+
+### Added
+- `order rules`, `order status`, `order answer`; `--stop-price`, `--cash-size`, `--outside-rth`, `--position-close`; `LMT`/`MKT`/`STP` order-type aliases.
+- `screener asset-classes`, `screener industries`.
+
+### Changed
+- Breaking: `earnings` and `futures` take contract ids instead of a text query; `themes` needs `--selector`, `--id` or `--company`.
+- `order submit` and `order modify` always preview first (not only in a terminal) and stop on preview errors.
+- Order results are printed untruncated, with a notice when a broker question is pending.
+- Provider snapshot regenerated with all 56 tools and their schemas; verified 2026-12-05.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
