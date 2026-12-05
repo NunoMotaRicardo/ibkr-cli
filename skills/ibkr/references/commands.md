@@ -38,7 +38,7 @@ Exit codes: 0 ok, 1 error, 2 usage, 3 not connected/expired (user runs `ibkr con
 - `order preview|submit --contract <id_ex> --side S --qty N|--cash-size C --type MARKET|LIMIT|STOP|STOP_LIMIT --tif DAY|OVT|OND|ERL|EPD [--price P] [--stop-price P] [--outside-rth] [--position-close]` (`--outside-rth` only with DAY)
 - `order status <order_id>`; `order modify --order-id ID` + all submit flags, unchanged values taken from `status`; `order cancel --order-id ID`
 - `order answer --correlation-id ID --question-id ID --value V`: only with the user's choice for the broker's verbatim question.
-Exist only with the orders scope and AUTONOMOUS flow; stocks and single-leg equity/index options only. Get an explicit user yes for the exact order, run once with `--yes`. On exit 5 do not retry.
+Work only with the orders scope and an account on the AUTONOMOUS flow (IBKR enables it after an eligibility check; otherwise they fail with exit 1); stocks and single-leg equity/index options only. Get an explicit user yes for the exact order, run once with `--yes`. On exit 5 do not retry.
 
 ## Presenting results
 Show symbol, description, expiry date, strike, quantities and prices. Do not show internal ids (`*_ex`, expiration ids). Link formatting: print review links verbatim.
