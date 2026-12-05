@@ -94,7 +94,11 @@ func (a *App) status(ctx context.Context, offline bool) error {
 		res, err := a.call(ctx, "get_flow_type", nil, callOpts{})
 		switch {
 		case err == nil:
-			kv = append(kv, [2]string{"flow_type", flowOf(res)})
+			flow := flowOf(res)
+			kv = append(kv, [2]string{"flow_type", flow})
+			if flow != "AUTONOMOUS" {
+				kv = append(kv, [2]string{"live_orders", "unavailable: autonomous trading is not enabled on this account (IBKR eligibility check, see wiki/Safety); use `instruction create`"})
+			}
 		case errors.Is(err, auth.ErrAuthExpired) || errors.Is(err, auth.ErrNotConnected):
 			retErr = err
 			kv = append(kv, [2]string{"flow_type", "unavailable: authorization problem"})

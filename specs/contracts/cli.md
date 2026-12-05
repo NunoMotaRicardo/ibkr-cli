@@ -116,7 +116,7 @@ Order commands (need `--yes`; live money):
 | `order cancel --order-id ID` | first tool whose name starts with `cancel` |
 | `order answer --correlation-id ID --question-id ID --value V` | `answer_order_question` |
 
-If the tool does not exist (no `mcp.orders.submit` scope, or not AUTONOMOUS flow) the command exits 1 explaining the scope and flow required.
+Live-order tools are listed on every login but fail with exit 1 (provider error -32302) unless the account is on the AUTONOMOUS flow; a missing tool also exits 1 with the scope and flow explanation. `status` prints a `live_orders` line when the flow is not AUTONOMOUS.
 
 - `--type` accepts `LMT`, `MKT`, `STP`, `STP_LMT` as aliases of `LIMIT`, `MARKET`, `STOP`, `STOP_LIMIT` (instructions allow only the first two).
 - With `--yes`, `submit` and `modify` (also through `call`) first run `preview_order` with the arguments it declares and print it to stderr. A preview failure, error result or non-empty `errors` exits 1 and nothing is submitted.

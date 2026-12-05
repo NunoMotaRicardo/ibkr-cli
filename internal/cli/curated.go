@@ -119,8 +119,8 @@ func (a *App) addCurated(root *cobra.Command) {
 	root.AddCommand(
 		a.searchCmd(), a.quoteCmd(), a.historyCmd(),
 		a.simple("account", "Account summary (net liquidation, buying power, margin)", "get_account_summary", View{}),
-		a.simple("balances", "Cash balances by currency", "get_account_balances", View{ListKeys: lk("balances", "currencies"), Cols: []string{"currency", "cash", "cash_balance", "balance", "market_value", "total", "settled_cash"}}),
-		a.simple("positions", "Open positions", "get_account_positions", View{ListKeys: lk("positions"), Cols: []string{"symbol", "description", "contract_id", "position", "quantity", "avg_price", "average_price", "avg_cost", "market_price", "last_price", "market_value", "unrealized_pnl", "realized_pnl", "currency"}}),
+		a.simple("balances", "Cash balances by currency", "get_account_balances", View{ListKeys: lk("balances", "currencies"), Cols: []string{"currency", "cash_balance", "settled_cash", "stock_market_value", "net_liquidation_value", "unrealized_pnl", "realized_pnl", "exchange_rate", "cash", "balance", "market_value", "total"}}),
+		a.simple("positions", "Open positions", "get_account_positions", View{ListKeys: lk("positions"), Cols: []string{"contract_description", "symbol", "description", "contract_id", "asset_class", "position", "quantity", "avg_price", "average_price", "avg_cost", "market_price", "last_price", "market_value", "unrealized_pnl", "realized_pnl", "currency"}}),
 		a.ordersCmd(), a.tradesCmd(),
 		a.watchlistsCmd(), a.watchlistCmd(), a.alertsCmd(), a.alertCmd(),
 		a.optionsCmd(), a.futuresCmd(), a.screenerCmd(), a.earningsCmd(), a.themesCmd(), a.topicsCmd(), a.companyCmd(),
@@ -174,7 +174,7 @@ func (a *App) historyCmd() *cobra.Command {
 			if period == "" && bars == 0 {
 				period = "1m"
 			}
-			return a.exec(cmd, "get_price_history", &ex, View{Verbatim: actions, ListKeys: lk("bars", "history", "points", "candles", "ohlc"),
+			return a.exec(cmd, "get_price_history", &ex, View{Verbatim: actions, Columns: []string{"time", "open", "high", "low", "close", "volume"}, ListKeys: lk("bars", "history", "points", "candles", "ohlc"),
 				Cols: []string{"time", "t", "date", "datetime", "timestamp", "open", "o", "high", "h", "low", "l", "close", "c", "volume", "v"}}, callOpts{},
 				func(t mcp.Tool) []string {
 					kv := []string{pk(t, "contract_id") + "=" + args[0], "security_type=" + strings.ToUpper(typ), "step=" + alias(stepAlias, step), "outside_rth=" + strconv.FormatBool(rth)}
@@ -208,7 +208,7 @@ func (a *App) ordersCmd() *cobra.Command {
 	var ex extra
 	c := &cobra.Command{Use: "orders", Short: "Working orders (--completed adds today's finished orders)", Args: noArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return a.exec(cmd, "get_account_orders", &ex, View{ListKeys: lk("orders"), Cols: []string{"order_id", "symbol", "side", "order_type", "status", "quantity", "price", "filled", "filled_quantity", "avg_fill_price", "tif"}}, callOpts{},
+			return a.exec(cmd, "get_account_orders", &ex, View{ListKeys: lk("orders"), Cols: []string{"order_id", "primary_description", "side", "order_type", "order_status", "total_shares_qty", "cum_shares_qty", "limit_price", "order_time", "symbol", "status", "quantity", "price", "filled_quantity", "tif"}}, callOpts{},
 				func(t mcp.Tool) []string {
 					if completed {
 						return []string{"show_completed=true"}
@@ -419,7 +419,7 @@ func (a *App) optionsCmd() *cobra.Command {
 				}
 				expID = id
 			}
-			return a.exec(cmd, "get_option_data", &cex, View{ListKeys: lk("strikes", "chain", "options"), Cols: []string{"strike", "call_contract_id", "call_description", "put_contract_id", "put_description"}}, callOpts{},
+			return a.exec(cmd, "get_option_data", &cex, View{ListKeys: lk("contracts", "strikes", "chain", "options"), Cols: []string{"strike", "call_contract_id", "call_description", "put_contract_id", "put_description"}}, callOpts{},
 				func(t mcp.Tool) []string {
 					kv := []string{pk(t, "expiration_id") + "=" + expID}
 					kvAdd(&kv, "min_strike", minS)

@@ -84,7 +84,7 @@ func (o *orderFlags) summary(verb string) string {
 	return strings.Join(parts, " ")
 }
 
-const orderMissing = "Live-order tools only appear when you connected with the orders scope (`ibkr connect --allow-orders`) AND your IBKR account uses the AUTONOMOUS flow (check `ibkr flow`). Under REVIEW_AND_APPROVE use `ibkr instruction create` instead."
+const orderMissing = "Live-order tools need the orders scope (`ibkr connect --allow-orders`) AND an IBKR account on the AUTONOMOUS flow (check `ibkr flow`). IBKR enables autonomous trading per account after an eligibility check; see wiki/Safety. Under REVIEW_AND_APPROVE use `ibkr instruction create` instead."
 
 func (a *App) instructionCmd() *cobra.Command {
 	c := &cobra.Command{Use: "instruction", Short: "Order instructions: reviewable, NOT live orders (create, list, delete)"}

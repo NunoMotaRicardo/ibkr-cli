@@ -17,6 +17,7 @@ type View struct {
 	Cols     []string // preferred row columns, in order
 	Scalars  []string // preferred keys when the response is a single object
 	Hide     []string // keys never shown by default
+	Columns  []string // parallel arrays to turn into rows, first name sets the length
 	SortBy   string   // row key to sort lists by, ascending
 	Verbatim bool     // print the whole response untrimmed (unless --fields is given)
 }
@@ -117,7 +118,13 @@ func fmtValue(v any) string {
 		}
 		return strings.Join(strings.Fields(x), " ")
 	case json.Number:
-		return x.String()
+		s := x.String()
+		if strings.ContainsAny(s, "eE") {
+			if f, err := strconv.ParseFloat(s, 64); err == nil {
+				return strconv.FormatFloat(f, 'f', -1, 64)
+			}
+		}
+		return s
 	case float64:
 		return strconv.FormatFloat(x, 'f', -1, 64)
 	case bool:
@@ -148,6 +155,10 @@ func extract(data any, v View, fields []string, limit int) *Result {
 		rows = d
 		res.List = true
 	case map[string]any:
+		if arr, ok := d[firstOf(v.Columns)].([]any); ok {
+			rows, res.List, meta = transpose(d, v.Columns, len(arr)), true, d
+			break
+		}
 		for _, k := range v.ListKeys {
 			if arr, ok := d[k].([]any); ok {
 				rows, res.List, meta = arr, true, d
@@ -214,6 +225,29 @@ func extract(data any, v View, fields []string, limit int) *Result {
 	}
 	res.Cols = chooseCols(res.Rows, v, fields, res.List)
 	return res
+}
+
+func firstOf(s []string) string {
+	if len(s) == 0 {
+		return ""
+	}
+	return s[0]
+}
+
+// transpose turns {"time":[..],"open":[..]} into one row per index; a column
+// shorter than the first is left blank.
+func transpose(d map[string]any, cols []string, n int) []any {
+	rows := make([]any, n)
+	for i := range rows {
+		row := map[string]any{}
+		for _, c := range cols {
+			if arr, ok := d[c].([]any); ok && i < len(arr) {
+				row[c] = arr[i]
+			}
+		}
+		rows[i] = row
+	}
+	return rows
 }
 
 func chooseCols(rows []map[string]any, v View, fields []string, list bool) []string {

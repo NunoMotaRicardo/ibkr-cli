@@ -21,6 +21,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 - `search --language`, `history --corporate-actions`, `screener run|preview --max`, `trades --period 2q|3q|4q`.
 
 ### Changed
+- Output columns match the connector's real field names for `orders`, `positions`, `balances` and `options chain`; `history` prints one row per bar.
+- `status` explains when live orders are unavailable because autonomous trading is not enabled; the order-tool help no longer says the tools are absent.
 - Breaking: `earnings` and `futures` take contract ids instead of a text query; `themes` needs `--selector`, `--id` or `--company`.
 - `order submit` and `order modify` always preview first (not only in a terminal) and stop on preview errors.
 - Order results are printed untruncated, with a notice when a broker question is pending.

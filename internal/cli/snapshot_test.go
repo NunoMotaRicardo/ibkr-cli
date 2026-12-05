@@ -326,3 +326,50 @@ func TestComboNeedsTwoLegs(t *testing.T) {
 		}
 	}
 }
+
+// Response shapes seen from the live connector (field names only, no account data).
+func TestCuratedViewsWithRealShapes(t *testing.T) {
+	f := snapshotIBKR(t)
+	f.Handlers["get_account_orders"] = func(map[string]any) (string, bool) {
+		return `{"orders":[{"order_id":1,"primary_description":"AAPL","side":"BUY","order_type":"LIMIT","order_status":"Submitted","total_shares_qty":"3","cum_shares_qty":"0","remaining_shares_qty":"3","limit_price":"10","order_time":"t","secondary_description":"x"}]}`, false
+	}
+	f.Handlers["get_account_positions"] = func(map[string]any) (string, bool) {
+		return `{"positions":[{"asset_class":"STK","contract_description":"APPLE INC","contract_id":265598,"currency":"USD","position":2,"average_price":1.5,"market_price":2,"market_value":4,"unrealized_pnl":1}]}`, false
+	}
+	f.Handlers["get_option_data"] = func(map[string]any) (string, bool) {
+		return `{"currency":"USD","exchange":"SMART","contracts":[{"strike":"345","call_contract_id":1,"call_contract_id_ex":"1@SMART","call_description":"C","put_contract_id":2,"put_contract_id_ex":"2@SMART","put_description":"P"}]}`, false
+	}
+	f.Handlers["get_price_history"] = func(map[string]any) (string, bool) {
+		return `{"chart_start":"a","chart_end":"b","chart_step":86400,"source":"Last","time":["t1","t2"],"open":[1,2],"high":[3,4],"low":[0.5,1],"close":[2,3],"volume":[2.534933E7,10]}`, false
+	}
+	e := newEnv(t, f, true)
+	cases := []struct {
+		line []string
+		want []string
+		not  []string
+	}{
+		{[]string{"orders"}, []string{"order_id", "AAPL", "order_status", "Submitted", "total_shares_qty"}, nil},
+		{[]string{"positions"}, []string{"contract_description", "APPLE INC", "unrealized_pnl"}, nil},
+		{[]string{"options", "chain", "--underlying", "1", "--expiry", "20270115"}, []string{"strike", "call_contract_id", "345"}, []string{"_ex"}},
+		{[]string{"history", "8314"}, []string{"chart_start: a", "time  open  high  low  close  volume", "t1", "25349330"}, []string{"E7"}},
+	}
+	f.Handlers["get_option_parameters"] = func(map[string]any) (string, bool) {
+		return `{"expirations":[{"id":"X1","date":"20270115"}]}`, false
+	}
+	for _, c := range cases {
+		if code := e.run(c.line...); code != 0 {
+			t.Fatalf("%v: %d %s", c.line, code, e.err.String())
+		}
+		out := e.out.String()
+		for _, w := range c.want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%v: missing %q in\n%s", c.line, w, out)
+			}
+		}
+		for _, w := range c.not {
+			if strings.Contains(out, w) {
+				t.Errorf("%v: unexpected %q in\n%s", c.line, w, out)
+			}
+		}
+	}
+}
