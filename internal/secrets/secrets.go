@@ -27,7 +27,7 @@ const (
 	SourceEnv     Source = "env"
 )
 
-// Credentials is everything persisted by `ibkr connect`.
+// Credentials is everything persisted by `ibkr-cli connect`.
 type Credentials struct {
 	Server string `json:"server"`
 	Issuer string `json:"issuer,omitempty"`

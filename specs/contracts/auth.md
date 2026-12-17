@@ -43,7 +43,7 @@ Secret values are never printed. `status` shows presence, source and expiry only
 
 - Before each request: if the access token expires within 60 s, refresh (`grant_type=refresh_token`, with `client_id` and `resource`); persist the new tokens (keeping the old refresh token if none is returned).
 - On a `401` from the MCP server: refresh once and retry the request once.
-- If refresh fails with 400/401/403 (`invalid_grant`, revoked) or no refresh token exists: exit 3 with "run `ibkr connect`". Network errors during refresh are plain errors (exit 1).
+- If refresh fails with 400/401/403 (`invalid_grant`, revoked) or no refresh token exists: exit 3 with "run `ibkr-cli connect`". Network errors during refresh are plain errors (exit 1).
 
 ## Logout
 

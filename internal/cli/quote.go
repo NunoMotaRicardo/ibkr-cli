@@ -56,7 +56,7 @@ func (q *quoteRun) call(cmd *cobra.Command, kv []string) (*mcp.CallResult, error
 	kvAdd(&kv, "market_data_names", q.data)
 	args, err := mcp.BuildArgs(q.tool.InputSchema, append(kv, q.ex.args...), q.ex.json)
 	if err != nil {
-		return nil, usageErr("%v\nRun `ibkr describe get_price_snapshot`.", err)
+		return nil, usageErr("%v\nRun `ibkr-cli describe get_price_snapshot`.", err)
 	}
 	return q.app.callTool(cmd.Context(), q.tool, args, callOpts{})
 }

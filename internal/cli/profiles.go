@@ -32,9 +32,9 @@ func (a *App) profileSuffix() string {
 // connectHint is the command that (re)connects the active profile.
 func (a *App) connectHint() string {
 	if a.isDefaultProfile() {
-		return "ibkr connect"
+		return "ibkr-cli connect"
 	}
-	return "ibkr --profile " + a.profile() + " connect"
+	return "ibkr-cli --profile " + a.profile() + " connect"
 }
 
 // cacheDir is the tool-cache directory for the active profile.
@@ -96,7 +96,7 @@ func (a *App) profilesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "profiles",
 		Short: "List credential profiles (one per IBKR login, e.g. live and paper)",
-		Long: "Lists profiles and whether each is connected. Create one with `ibkr --profile <name> connect`;\n" +
+		Long: "Lists profiles and whether each is connected. Create one with `ibkr-cli --profile <name> connect`;\n" +
 			"select it per command with --profile or for a shell with IBKR_PROFILE. Once more than one profile\n" +
 			"exists, every command needs one of those.",
 		Args: cobra.NoArgs,
@@ -106,7 +106,7 @@ func (a *App) profilesCmd() *cobra.Command {
 				return failErr("cannot read the profile list: %v", err)
 			}
 			if len(names) == 0 {
-				fmt.Fprintln(a.Out, "No profiles. Run `ibkr connect` (default profile) or `ibkr --profile <name> connect`.")
+				fmt.Fprintln(a.Out, "No profiles. Run `ibkr-cli connect` (default profile) or `ibkr-cli --profile <name> connect`.")
 				return nil
 			}
 			for _, n := range names {

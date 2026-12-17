@@ -1,14 +1,14 @@
 # Commands
 
-Run `ibkr <command> --help` for flags. Output is compact text; add `--json` to parse, `--raw` for the provider's full response, `--fields a,b` to choose columns, `--limit N` to cap rows. `--profile <name>` (or `IBKR_PROFILE`) picks the login; see [Profiles](Profiles.md).
+Run `ibkr-cli <command> --help` for flags. Output is compact text; add `--json` to parse, `--raw` for the provider's full response, `--fields a,b` to choose columns, `--limit N` to cap rows. `--profile <name>` (or `IBKR_PROFILE`) picks the login; see [Profiles](Profiles.md).
 
 ## Always-current commands
 
 | Command | What it does |
 |---|---|
-| `ibkr tools [--search q] [--refresh]` | every tool: name, kind (read/write/order), summary |
-| `ibkr describe <tool>` | compact parameter list: name, type, required, enum |
-| `ibkr call <tool> key=value ... [--args-json '{...}']` | call any tool; values are typed from the schema |
+| `ibkr-cli tools [--search q] [--refresh]` | every tool: name, kind (read/write/order), summary |
+| `ibkr-cli describe <tool>` | compact parameter list: name, type, required, enum |
+| `ibkr-cli call <tool> key=value ... [--args-json '{...}']` | call any tool; values are typed from the schema |
 
 New connector tools work through `call` immediately, before this CLI gets a curated command for them.
 
@@ -54,6 +54,6 @@ New connector tools work through `call` immediately, before this CLI gets a cura
 
 ## Exit codes
 
-0 ok, 1 error, 2 usage, 3 not connected or expired (run `ibkr connect`), 4 confirmation required (add `--yes` after you agree), 5 ambiguous order outcome (check `ibkr orders --completed`, do not retry).
+0 ok, 1 error, 2 usage, 3 not connected or expired (run `ibkr-cli connect`), 4 confirmation required (add `--yes` after you agree), 5 ambiguous order outcome (check `ibkr-cli orders --completed`, do not retry).
 
 Every curated command also accepts `--arg key=value` and `--args-json` for provider parameters it does not know yet.

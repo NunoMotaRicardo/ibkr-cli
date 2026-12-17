@@ -104,7 +104,7 @@ func TestNotConnectedExit3(t *testing.T) {
 	f := fakeIBKR()
 	defer f.Close()
 	e := newEnv(t, f, false)
-	if c := e.run("positions"); c != 3 || !strings.Contains(e.err.String(), "ibkr connect") {
+	if c := e.run("positions"); c != 3 || !strings.Contains(e.err.String(), "ibkr-cli connect") {
 		t.Fatalf("code %d err %q", c, e.err.String())
 	}
 	if c := e.run("tools"); c != 3 {
@@ -383,7 +383,7 @@ func TestOrderGatingPreviewAndAmbiguous(t *testing.T) {
 	e.out.Reset()
 	e.err.Reset()
 	code := e.app.Execute([]string{"--server", f.MCPURL(), "--timeout", "200ms", "order", "submit", "--contract", "1", "--side", "BUY", "--qty", "1", "--yes"})
-	if code != 5 || !strings.Contains(e.err.String(), "ibkr orders") {
+	if code != 5 || !strings.Contains(e.err.String(), "ibkr-cli orders") {
 		t.Fatalf("code %d %s", code, e.err.String())
 	}
 	if n := len(f.CallsTo("submit_order")); n != 2 { // one earlier success + one hung attempt, no retry
@@ -423,7 +423,7 @@ func TestRefreshOn401ThroughCLI(t *testing.T) {
 	if c := e.run("positions"); c != 3 {
 		t.Fatalf("expired -> %d %s", c, e.err.String())
 	}
-	if !strings.Contains(e.err.String(), "ibkr connect") {
+	if !strings.Contains(e.err.String(), "ibkr-cli connect") {
 		t.Fatal(e.err.String())
 	}
 }

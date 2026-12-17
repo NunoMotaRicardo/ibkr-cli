@@ -8,7 +8,7 @@ Agents that call IBKR's MCP connector directly pay for 49+ tool schemas in every
 
 ## Decision
 
-Build a single static Go binary, `ibkr`, plus an Agent Skill that teaches agents to use it. Go gives one dependency-free binary per OS/arch (goreleaser), fast startup, a good HTTP/OAuth standard library and easy cross-compilation. Dependencies are kept to cobra (commands), go-keyring (OS keyring) and golang.org/x/term (TTY detection).
+Build a single static Go binary, `ibkr-cli`, plus an Agent Skill that teaches agents to use it. Go gives one dependency-free binary per OS/arch (goreleaser), fast startup, a good HTTP/OAuth standard library and easy cross-compilation. Dependencies are kept to cobra (commands), go-keyring (OS keyring) and golang.org/x/term (TTY detection).
 
 ## Consequences
 

@@ -7,12 +7,12 @@ Let AI agents (and people) use Interactive Brokers through IBKR's public remote 
 ## Users
 
 - An IBKR account holder who wants an agent to read the account, research instruments and manage alerts, watchlists and order instructions.
-- Agents in Claude Code, Codex, Copilot CLI, Gemini CLI, Antigravity or Cursor that load the Agent Skill and run `ibkr` through a shell.
+- Agents in Claude Code, Codex, Copilot CLI, Gemini CLI, Antigravity or Cursor that load the Agent Skill and run `ibkr-cli` through a shell.
 - Maintainers who must keep up with connector releases.
 
 ## Why a CLI saves tokens
 
-An MCP client puts every tool definition (names, long descriptions, JSON schemas) in the model's context, in every session: the connector exposes 49 tools, with multi-paragraph descriptions and enums. With the CLI the agent loads a skill of under 100 lines, runs `ibkr <cmd>` and receives a trimmed table instead of the full JSON. Unknown or rare tools cost tokens only when used (`describe` prints a compact parameter list, far shorter than the raw schema).
+An MCP client puts every tool definition (names, long descriptions, JSON schemas) in the model's context, in every session: the connector exposes 49 tools, with multi-paragraph descriptions and enums. With the CLI the agent loads a skill of under 100 lines, runs `ibkr-cli <cmd>` and receives a trimmed table instead of the full JSON. Unknown or rare tools cost tokens only when used (`describe` prints a compact parameter list, far shorter than the raw schema).
 
 ## Functional requirements
 

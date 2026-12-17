@@ -1,6 +1,6 @@
 # Contract: CLI commands, flags, exit codes
 
-Binary: `ibkr`. Every command accepts the global flags. Provider parameter names below are the ones known on 2026-12-05 (`specs/provider/tools-snapshot.json`; tests run every curated command against it); curated commands look parameter names up in the live tool schema (so renames degrade gracefully) and every curated command also accepts `--arg key=value` (repeatable) and `--args-json '{...}'` for parameters this CLI does not know yet.
+Binary: `ibkr-cli`. Every command accepts the global flags. Provider parameter names below are the ones known on 2026-12-05 (`specs/provider/tools-snapshot.json`; tests run every curated command against it); curated commands look parameter names up in the live tool schema (so renames degrade gracefully) and every curated command also accepts `--arg key=value` (repeatable) and `--args-json '{...}'` for parameters this CLI does not know yet.
 
 ## Global flags
 
@@ -21,7 +21,7 @@ A profile is one stored login (one IBKR user, for example live and paper). Names
 
 - Selection: `--profile` > `IBKR_PROFILE`. There is no stored "active profile".
 - Rule: when more than one profile exists (registry plus the default login if it has credentials) and none is selected, every command that uses credentials fails with exit 2 listing the profiles. Exempt: `version`, `help`, `completion`, `profiles`, and any run with `IBKR_ACCESS_TOKEN` set. With zero or one profile no selection is needed.
-- `status` prints `profile:`; "run `ibkr connect`" hints become `ibkr --profile <name> connect` for non-default profiles.
+- `status` prints `profile:`; "run `ibkr-cli connect`" hints become `ibkr-cli --profile <name> connect` for non-default profiles.
 - The tool cache is per profile.
 
 ## Exit codes
@@ -31,9 +31,9 @@ A profile is one stored login (one IBKR user, for example live and paper). Names
 | 0 | ok |
 | 1 | provider or runtime error (tool returned `isError`, network error, bad snapshot...) |
 | 2 | usage error (unknown command/flag/tool, bad argument, argument fails schema validation) |
-| 3 | not connected or authorization expired/revoked: run `ibkr connect` |
+| 3 | not connected or authorization expired/revoked: run `ibkr-cli connect` |
 | 4 | confirmation required: a write/order tool was called without `--yes`; a one-line summary is printed to stderr and nothing is sent |
-| 5 | ambiguous outcome of a live-order call (error result, timeout, connection loss, HTTP 5xx, unusable response); the call is never retried; check `ibkr orders --completed` / `ibkr order status` / `ibkr trades` |
+| 5 | ambiguous outcome of a live-order call (error result, timeout, connection loss, HTTP 5xx, unusable response); the call is never retried; check `ibkr-cli orders --completed` / `ibkr-cli order status` / `ibkr-cli trades` |
 
 The CLI never prompts when stdin is not a TTY. `connect` is the only command that may prompt (scope confirmation, manual paste).
 
@@ -103,7 +103,7 @@ Write commands (need `--yes`, else exit 4):
 | `alert create [k=v...]`, `alert update [k=v...]` | `create_alert`, `update_alert` |
 | `feedback <text>` | `provide_customer_feedback` (`feedback_text`) |
 | `alert delete <id>...`, `alert status <id> on\|off` | `delete_alert` (`ids`), `set_alert_status` (`ids`, `action` RESUME/PAUSE) |
-| `instruction create --contract ID --side S --qty N [...]` | `create_order_instruction` (reviewable instruction, NOT a live order; only valid when `ibkr flow` = REVIEW_AND_APPROVE; always prints `Review link:`) |
+| `instruction create --contract ID --side S --qty N [...]` | `create_order_instruction` (reviewable instruction, NOT a live order; only valid when `ibkr-cli flow` = REVIEW_AND_APPROVE; always prints `Review link:`) |
 | `instruction delete <id>` | `delete_order_instruction` |
 | `screener create k=v...`, `screener update <id> k=v...` (full replace), `screener delete <id>` | `create_saved_screener`, `update_saved_screener`, `delete_saved_screener` |
 | `call <any write tool>` | classified as below |

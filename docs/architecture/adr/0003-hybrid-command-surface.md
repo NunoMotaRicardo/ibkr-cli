@@ -12,5 +12,5 @@ Two layers on one client. (a) Dynamic, always current: `tools`, `describe`, `cal
 
 ## Consequences
 
-- New provider tools are usable the day they ship via `ibkr call`; curated commands are added later (provider-sync plan).
+- New provider tools are usable the day they ship via `ibkr-cli call`; curated commands are added later (provider-sync plan).
 - Output field names in curated views are guesses until verified against real responses (see Troubleshooting); `--raw` and `--fields` are the escape hatches.

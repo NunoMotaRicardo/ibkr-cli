@@ -6,9 +6,9 @@ before:
     - go mod tidy
 
 builds:
-  - id: ibkr
-    main: ./cmd/ibkr
-    binary: ibkr
+  - id: ibkr-cli
+    main: ./cmd/ibkr-cli
+    binary: ibkr-cli
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin, windows]

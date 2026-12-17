@@ -258,7 +258,7 @@ func (a *App) versionCmd() *cobra.Command {
 			case version.Version == "dev":
 				fmt.Fprintf(a.Out, "latest release: %s (this is a development build)\n", rel.Tag)
 			case cmp > 0:
-				fmt.Fprintf(a.Out, "update available: %s -> %s\n  go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr@%s\n  or download a binary: %s\n", version.Version, rel.Tag, rel.Tag, rel.URL)
+				fmt.Fprintf(a.Out, "update available: %s -> %s\n  go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr-cli@%s\n  or download a binary: %s\n", version.Version, rel.Tag, rel.Tag, rel.URL)
 			default:
 				fmt.Fprintf(a.Out, "up to date (latest release %s)\n", rel.Tag)
 			}

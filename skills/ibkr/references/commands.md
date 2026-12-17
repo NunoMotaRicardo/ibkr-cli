@@ -1,12 +1,12 @@
-# ibkr command reference
+# ibkr-cli command reference
 
 Global flags: `--json` (compact JSON), `--raw` (full provider response), `--fields a,b`, `--limit N`, `-y/--yes`, `--timeout D`.
 Every curated command also takes `--arg key=value` (repeatable) and `--args-json '{...}'` for parameters it does not know.
 
-Exit codes: 0 ok, 1 error, 2 usage, 3 not connected/expired (user runs `ibkr connect`), 4 needs `--yes`, 5 ambiguous order outcome (never retry; check `ibkr orders`).
+Exit codes: 0 ok, 1 error, 2 usage, 3 not connected/expired (user runs `ibkr-cli connect`), 4 needs `--yes`, 5 ambiguous order outcome (never retry; check `ibkr-cli orders`).
 
 ## Session
-- `connect [--allow-orders] [--scope mcp.x] [--no-browser] [--manual]` (user only), `status [--offline]`, `logout`, `profiles`, `version [--check]`. Global `--profile <name>` / `IBKR_PROFILE` selects the login (required once more than one exists; `connect` for a new one: `ibkr --profile <name> connect`).
+- `connect [--allow-orders] [--scope mcp.x] [--no-browser] [--manual]` (user only), `status [--offline]`, `logout`, `profiles`, `version [--check]`. Global `--profile <name>` / `IBKR_PROFILE` selects the login (required once more than one exists; `connect` for a new one: `ibkr-cli --profile <name> connect`).
 
 ## Discover and call anything
 - `tools [--search q] [--refresh] [--full]`: name, kind (read/write/order), summary. `tools --diff`, `tools --snapshot FILE` are maintainer commands.
@@ -30,7 +30,7 @@ Exit codes: 0 ok, 1 error, 2 usage, 3 not connected/expired (user runs `ibkr con
 - `watchlist create <name> --contracts ids`, `watchlist edit <id> [--name N] [--add ids] [--remove ids]` (rewrites the whole list), `watchlist delete <id>`
 - `screener create k=v...`, `screener update <id> k=v...` (replaces the definition; read it with `show`), `screener delete <id>`
 - `alert create k=v...`, `alert update k=v...`, `alert delete <id>...`, `alert status <id> on|off` (`alert update` replaces all settings) (alerts without an email are in-app only, visible in IBKR Desktop)
-- `instruction create --contract <id_ex> --side BUY|SELL --qty N [--type LIMIT|MARKET --price P --tif DAY|GTC|OVT|OND|OPG|ERL|EPD]`: reviewable, NOT live; only when `ibkr flow` = REVIEW_AND_APPROVE; prints `Review link:` which you must show the user. `instruction delete <id>`.
+- `instruction create --contract <id_ex> --side BUY|SELL --qty N [--type LIMIT|MARKET --price P --tif DAY|GTC|OVT|OND|OPG|ERL|EPD]`: reviewable, NOT live; only when `ibkr-cli flow` = REVIEW_AND_APPROVE; prints `Review link:` which you must show the user. `instruction delete <id>`.
 - `feedback <text>` sends free text to IBKR (needs `--yes`; tell the user what will be sent first).
 
 ## Live orders (opt-in, real money)

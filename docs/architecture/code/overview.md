@@ -1,7 +1,7 @@
 # Code overview
 
 ```
-cmd/ibkr/main.go          builds cli.App, exits with its code
+cmd/ibkr-cli/main.go          builds cli.App, exits with its code
 internal/cli/             cobra commands, gates, rendering
   app.go                  App, exit codes, tool cache access, call() with safety gates, emit()
   render.go               View/Result: trimmed, tolerant text and JSON output

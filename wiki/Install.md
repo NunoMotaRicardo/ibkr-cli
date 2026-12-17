@@ -7,27 +7,27 @@
 Requires Go 1.24 or newer:
 
 ```bash
-go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr@latest
+go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr-cli@latest
 ```
 
 The binary lands in `$(go env GOPATH)/bin`, which must be on your `PATH`. To pin a specific version, replace `@latest` with a tag such as `@v0.1.0`.
 
 ### From GitHub Releases
 
-Download the archive for your OS and architecture (`linux`, `darwin`, `windows`; `amd64`, `arm64`) from the [GitHub Releases](https://github.com/NunoMotaRicardo/ibkr-cli/releases) page, check it against `checksums.txt`, unpack it and put `ibkr` on your `PATH`. Archives also contain the skill (`skills/ibkr`).
+Download the archive for your OS and architecture (`linux`, `darwin`, `windows`; `amd64`, `arm64`) from the [GitHub Releases](https://github.com/NunoMotaRicardo/ibkr-cli/releases) page, check it against `checksums.txt`, unpack it and put `ibkr-cli` on your `PATH`. Archives also contain the skill (`skills/ibkr`).
 
 ### Verify
 
 ```bash
-ibkr version
-ibkr --help
+ibkr-cli version
+ibkr-cli --help
 ```
 
 Next: [Connect](Connect.md). See [Releases](Releases.md) for upgrades and specific versions.
 
 ## Install the Agent Skill
 
-The skill in `skills/ibkr/` teaches AI agents to use `ibkr` instead of loading 49+ MCP tool schemas into context. Installing the plugin ships the skill; install the `ibkr` binary separately (above) so the agent can run it on `PATH`.
+The skill in `skills/ibkr/` teaches AI agents to use `ibkr-cli` instead of loading 49+ MCP tool schemas into context. Installing the plugin ships the skill; install the `ibkr-cli` binary separately (above) so the agent can run it on `PATH`.
 
 - **Claude Code**:
   ```bash

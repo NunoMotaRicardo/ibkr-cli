@@ -101,10 +101,10 @@ func TestStatusShowsProfileAndHint(t *testing.T) {
 		t.Fatalf("code %d", c)
 	}
 	out := e.out.String()
-	if !strings.Contains(out, "profile: paper") || !strings.Contains(out, "ibkr --profile paper connect") {
+	if !strings.Contains(out, "profile: paper") || !strings.Contains(out, "ibkr-cli --profile paper connect") {
 		t.Fatalf("status %q", out)
 	}
-	if c := e.run("--profile", "paper", "positions"); c != 3 || !strings.Contains(e.err.String(), "ibkr --profile paper connect") {
+	if c := e.run("--profile", "paper", "positions"); c != 3 || !strings.Contains(e.err.String(), "ibkr-cli --profile paper connect") {
 		t.Fatalf("code %d err %q", c, e.err.String())
 	}
 }

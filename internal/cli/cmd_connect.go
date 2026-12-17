@@ -33,7 +33,7 @@ func (a *App) connectCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "connect",
 		Short: "Guided login: authorize this CLI with your IBKR account (opens a browser)",
-		Long: "Walks you through connecting ibkr to your Interactive Brokers account using the connector's OAuth login.\n" +
+		Long: "Walks you through connecting ibkr-cli to your Interactive Brokers account using the connector's OAuth login.\n" +
 			"Run it yourself in a terminal: it opens your browser for the IBKR login and consent screen.\n" +
 			"Default scopes: mcp.read mcp.write. --allow-orders adds mcp.orders.submit (autonomous trading).\n" +
 			"Headless / SSH: use --manual and paste the redirected URL.",
@@ -49,7 +49,7 @@ func (a *App) connectCmd() *cobra.Command {
 	c.Flags().StringSliceVar(&f.extraScopes, "scope", nil, "also request this mcp.* scope the server advertises (repeatable; for scopes with no dedicated flag, e.g. mcp.orders.stage)")
 	c.Flags().BoolVar(&f.noBrowser, "no-browser", false, "do not open a browser; print the URL")
 	c.Flags().BoolVar(&f.manual, "manual", false, "headless mode: print the URL, then paste the redirected URL")
-	c.Flags().BoolVar(&f.status, "status", false, "same as ibkr status")
+	c.Flags().BoolVar(&f.status, "status", false, "same as ibkr-cli status")
 	c.Flags().DurationVar(&f.wait, "wait", 5*time.Minute, "how long to wait for the browser login")
 	c.Flags().IntVar(&f.port, "port", 0, "fixed loopback port for the redirect (default: random)")
 	return c
@@ -81,7 +81,7 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 	fmt.Fprintln(a.Out, "  ibkr-cli will ask Interactive Brokers for permission to act on your account through IBKR's")
 	fmt.Fprintln(a.Out, "  MCP connector. You log in on IBKR's own page (2FA via the IBKR mobile app may be required);")
 	fmt.Fprintln(a.Out, "  this CLI never sees your IBKR password. You need an IBKR account with API/connector access.")
-	fmt.Fprintln(a.Out, "  You can revoke access any time: `ibkr logout`, or Client Portal > Settings > Manage Third-Party Consents.")
+	fmt.Fprintln(a.Out, "  You can revoke access any time: `ibkr-cli logout`, or Client Portal > Settings > Manage Third-Party Consents.")
 	if others, _ := a.Store.Profiles(); len(others) > 0 && !(len(others) == 1 && others[0] == a.profile()) {
 		fmt.Fprintln(a.Out, "  Note: IBKR keeps one consent per login. If another profile uses this same IBKR login, connecting here")
 		fmt.Fprintln(a.Out, "  replaces its consent and it will fail with invalid_grant. Different logins (live, paper) are unaffected.")
@@ -98,11 +98,11 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 	fmt.Fprintln(a.Out, "  mcp.write  manage alerts, watchlists, order instructions (you approve instructions in IBKR)")
 	if f.allowOrders {
 		if !a.InTTY {
-			return a.stepFail("--allow-orders needs an interactive terminal to confirm.", "run `ibkr connect --allow-orders` yourself in a terminal.")
+			return a.stepFail("--allow-orders needs an interactive terminal to confirm.", "run `ibkr-cli connect --allow-orders` yourself in a terminal.")
 		}
 		fmt.Fprintln(a.Out, "\n  WARNING: mcp.orders.submit enables AUTONOMOUS TRADING. With IBKR's Autonomous Trading flow")
 		fmt.Fprintln(a.Out, "  an agent using this CLI can submit, modify and cancel LIVE orders without per-order confirmation")
-		fmt.Fprintln(a.Out, "  in IBKR. Real money is at risk. ibkr still requires --yes per order, but that is not a guarantee.")
+		fmt.Fprintln(a.Out, "  in IBKR. Real money is at risk. ibkr-cli still requires --yes per order, but that is not a guarantee.")
 		ans, err := a.readLine("  Type \"yes\" to request this scope, anything else to skip it: ")
 		if err != nil {
 			return a.stepFail("could not read your answer.", "run in an interactive terminal.")
@@ -113,7 +113,7 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 			fmt.Fprintln(a.Out, "  Skipping mcp.orders.submit.")
 		}
 	} else {
-		fmt.Fprintln(a.Out, "  (live-order scope is off; add it with `ibkr connect --allow-orders`)")
+		fmt.Fprintln(a.Out, "  (live-order scope is off; add it with `ibkr-cli connect --allow-orders`)")
 	}
 	if len(f.extraScopes) > 0 {
 		extra, err := checkExtraScopes(f.extraScopes)
@@ -121,7 +121,7 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 			return a.stepFail(err.Error(), "use --allow-orders for mcp.orders.submit, and only mcp.* scope names otherwise.")
 		}
 		if !a.InTTY {
-			return a.stepFail("--scope needs an interactive terminal to confirm.", "run `ibkr connect --scope ...` yourself in a terminal.")
+			return a.stepFail("--scope needs an interactive terminal to confirm.", "run `ibkr-cli connect --scope ...` yourself in a terminal.")
 		}
 		fmt.Fprintf(a.Out, "\n  WARNING: %s is not documented by IBKR; what it allows is unknown. Check the IBKR consent screen\n", strings.Join(extra, ", "))
 		fmt.Fprintln(a.Out, "  before approving, and revoke it if it grants more than you expect.")
@@ -298,12 +298,12 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 	cl := a.mcpClient()
 	info, err := cl.Initialize(ctx)
 	if err != nil {
-		return a.stepFail("MCP initialize failed: "+err.Error(), "run `ibkr status`; if the problem persists, `ibkr logout` then `ibkr connect`.")
+		return a.stepFail("MCP initialize failed: "+err.Error(), "run `ibkr-cli status`; if the problem persists, `ibkr-cli logout` then `ibkr-cli connect`.")
 	}
 	fmt.Fprintf(a.Out, "  MCP session ok (%s %s, protocol %s)\n", info.Name, info.Version, info.ProtocolVersion)
 	tc, err := a.toolCache(ctx, true)
 	if err != nil {
-		return a.stepFail("could not list tools: "+err.Error(), "retry `ibkr tools --refresh`.")
+		return a.stepFail("could not list tools: "+err.Error(), "retry `ibkr-cli tools --refresh`.")
 	}
 	fmt.Fprintf(a.Out, "  %d tools available\n", len(tc.Tools))
 	if res, err := a.call(ctx, "get_flow_type", nil, callOpts{}); err == nil {
@@ -329,10 +329,10 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 
 	// 8. next steps
 	a.step(8, "Done. Next steps")
-	fmt.Fprintln(a.Out, "  ibkr status            connection, scopes, expiry")
-	fmt.Fprintln(a.Out, "  ibkr positions         your open positions")
-	fmt.Fprintln(a.Out, "  ibkr search AAPL       find a contract id, then `ibkr quote <id>`")
-	fmt.Fprintln(a.Out, "  ibkr tools             everything the connector offers")
+	fmt.Fprintln(a.Out, "  ibkr-cli status            connection, scopes, expiry")
+	fmt.Fprintln(a.Out, "  ibkr-cli positions         your open positions")
+	fmt.Fprintln(a.Out, "  ibkr-cli search AAPL       find a contract id, then `ibkr-cli quote <id>`")
+	fmt.Fprintln(a.Out, "  ibkr-cli tools             everything the connector offers")
 	fmt.Fprintln(a.Out, "  Agents: install the skill in skills/ibkr (see the README); it tells them to use this CLI.")
 	return nil
 }

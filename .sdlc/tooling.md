@@ -8,8 +8,8 @@ go mod download
 
 ## Running things
 
-- Run the CLI: `go run ./cmd/ibkr --help`
-- Without a login every data command exits 3 (`not connected`); that is the expected sanity check. `ibkr connect` needs a human browser login and must not be run by agents or CI.
+- Run the CLI: `go run ./cmd/ibkr-cli --help`
+- Without a login every data command exits 3 (`not connected`); that is the expected sanity check. `ibkr-cli connect` needs a human browser login and must not be run by agents or CI.
 - Required tools: Go 1.24+ (`go` on PATH), bash for `scripts/*.sh`, git.
 
 ## GitHub

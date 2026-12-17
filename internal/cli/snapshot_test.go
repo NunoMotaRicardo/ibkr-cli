@@ -269,7 +269,7 @@ func TestTickerRejectedWhereIDNeeded(t *testing.T) {
 	f := snapshotIBKR(t)
 	e := newEnv(t, f, true)
 	for _, line := range [][]string{{"earnings", "AAPL"}, {"futures", "ES"}} {
-		if code := e.run(line...); code != 2 || !strings.Contains(e.err.String(), "ibkr search") {
+		if code := e.run(line...); code != 2 || !strings.Contains(e.err.String(), "ibkr-cli search") {
 			t.Errorf("%v: %d %s", line, code, e.err.String())
 		}
 	}

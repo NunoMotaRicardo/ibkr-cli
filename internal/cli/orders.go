@@ -29,7 +29,7 @@ func (o *orderFlags) register(c *cobra.Command, withOrderID bool) {
 	f.StringVar(&o.price, "price", "", "limit price")
 	f.StringVar(&o.tif, "tif", "", "time in force (live: DAY OVT OND ERL EPD; instruction also GTC OPG)")
 	if withOrderID {
-		f.StringVar(&o.orderID, "order-id", "", "order id (from `ibkr orders`)")
+		f.StringVar(&o.orderID, "order-id", "", "order id (from `ibkr-cli orders`)")
 	}
 	o.ex.register(c)
 }
@@ -38,7 +38,7 @@ func (o *orderFlags) register(c *cobra.Command, withOrderID bool) {
 func (o *orderFlags) registerLive(c *cobra.Command) {
 	f := c.Flags()
 	f.StringVar(&o.stop, "stop-price", "", "stop (trigger) price, for STOP and STOP_LIMIT")
-	f.StringVar(&o.cash, "cash-size", "", "order size in cash instead of --qty (stocks only, see `ibkr order rules`)")
+	f.StringVar(&o.cash, "cash-size", "", "order size in cash instead of --qty (stocks only, see `ibkr-cli order rules`)")
 	f.BoolVar(&o.outsideRTH, "outside-rth", false, "allow execution outside regular hours (DAY only)")
 	f.BoolVar(&o.positionClose, "position-close", false, "the order only reduces an existing position")
 }
@@ -84,13 +84,13 @@ func (o *orderFlags) summary(verb string) string {
 	return strings.Join(parts, " ")
 }
 
-const orderMissing = "Live-order tools need the orders scope (`ibkr connect --allow-orders`) AND an IBKR account on the AUTONOMOUS flow (check `ibkr flow`). IBKR enables autonomous trading per account after an eligibility check; see wiki/Safety. Under REVIEW_AND_APPROVE use `ibkr instruction create` instead."
+const orderMissing = "Live-order tools need the orders scope (`ibkr-cli connect --allow-orders`) AND an IBKR account on the AUTONOMOUS flow (check `ibkr-cli flow`). IBKR enables autonomous trading per account after an eligibility check; see wiki/Safety. Under REVIEW_AND_APPROVE use `ibkr-cli instruction create` instead."
 
 func (a *App) instructionCmd() *cobra.Command {
 	c := &cobra.Command{Use: "instruction", Short: "Order instructions: reviewable, NOT live orders (create, list, delete)"}
 	var of orderFlags
 	create := &cobra.Command{Use: "create", Short: "Create an order instruction (needs --yes); prints the review link you must open in IBKR",
-		Long: "Creates a reviewable order instruction. Only valid when `ibkr flow` says REVIEW_AND_APPROVE.\nIt is not a live order: the printed link opens IBKR where you review and approve it.\nThe link is ALWAYS printed; show it to the user.",
+		Long: "Creates a reviewable order instruction. Only valid when `ibkr-cli flow` says REVIEW_AND_APPROVE.\nIt is not a live order: the printed link opens IBKR where you review and approve it.\nThe link is ALWAYS printed; show it to the user.",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.exec(cmd, "create_order_instruction", &of.ex, View{}, callOpts{summary: of.summary("create order instruction"), links: "Review link"}, of.kv)
@@ -112,7 +112,7 @@ func (a *App) instructionCmd() *cobra.Command {
 	var legs []string
 	var cex extra
 	combo := &cobra.Command{Use: "combo --leg contract_id_ex:size --leg ...", Short: "Build an option-combo contract id for `instruction create` (read-only)",
-		Long: "Equity/index option legs only. size is positive to buy, negative to sell.\nPass the returned contract_id_ex to `ibkr instruction create --contract`.",
+		Long: "Equity/index option legs only. size is positive to buy, negative to sell.\nPass the returned contract_id_ex to `ibkr-cli instruction create --contract`.",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body, err := comboLegs(legs)
@@ -154,7 +154,7 @@ func (a *App) orderCmd() *cobra.Command {
 	}
 	preview := mk("preview", "Preview an order (read-only)", "", "preview_order", "preview order", false)
 	submit := mk("submit", "Submit a LIVE order", "Submits a LIVE order. preview_order runs first.", "submit_order", "SUBMIT LIVE ORDER", false)
-	modify := mk("modify", "Modify a LIVE order (full replace)", "Replaces the order in full: --order-id, --contract, --side, --type, --tif and size are all needed.\nTake unchanged values from `ibkr order status <order_id>`.", "modify_order", "MODIFY LIVE ORDER", true)
+	modify := mk("modify", "Modify a LIVE order (full replace)", "Replaces the order in full: --order-id, --contract, --side, --type, --tif and size are all needed.\nTake unchanged values from `ibkr-cli order status <order_id>`.", "modify_order", "MODIFY LIVE ORDER", true)
 
 	var sex extra
 	status := &cobra.Command{Use: "status <order_id>", Short: "Current status and parameters of an order (read-only)", Args: exactArgs(1),
@@ -247,7 +247,7 @@ func (a *App) noteOrderResult(res *mcp.CallResult) {
 	if !ok || m["pending_question"] == nil {
 		return
 	}
-	fmt.Fprintln(a.Err, "BROKER QUESTION PENDING: nothing is settled until it is answered (expires in about 2 minutes).\nShow pending_question.message to the user verbatim, then `ibkr order answer --correlation-id ID --question-id ID --value ANSWER --yes`.")
+	fmt.Fprintln(a.Err, "BROKER QUESTION PENDING: nothing is settled until it is answered (expires in about 2 minutes).\nShow pending_question.message to the user verbatim, then `ibkr-cli order answer --correlation-id ID --question-id ID --value ANSWER --yes`.")
 }
 
 // comboLegs turns --leg id:size flags into the legs argument.

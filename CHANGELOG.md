@@ -7,6 +7,9 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING:** the binary is now `ibkr-cli` (was `ibkr`), which clashed with IBKR's Trader Workstation launcher on some machines. Install with `go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr-cli@latest`; release archives contain `ibkr-cli`. Stored logins, profiles and `IBKR_*` variables are unchanged, so no re-login is needed. Remove an old `ibkr` binary of this project from your PATH.
+
 ### Added
 - `connect --scope mcp.name` requests an extra advertised scope after an interactive `yes` (for example `mcp.orders.stage`, which IBKR does not document). `mcp.orders.submit` still needs `--allow-orders`.
 

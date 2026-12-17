@@ -1,6 +1,6 @@
 # Provider compatibility
 
-Single source of truth for the provider version this CLI was last verified against. `internal/version/version.go` mirrors these values and `ibkr version` prints them.
+Single source of truth for the provider version this CLI was last verified against. `internal/version/version.go` mirrors these values and `ibkr-cli version` prints them.
 
 | Field | Value |
 |---|---|

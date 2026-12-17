@@ -18,7 +18,7 @@ type extra struct {
 }
 
 func (e *extra) register(c *cobra.Command) {
-	c.Flags().StringArrayVar(&e.args, "arg", nil, "extra tool argument key=value (repeatable; see `ibkr describe <tool>`)")
+	c.Flags().StringArrayVar(&e.args, "arg", nil, "extra tool argument key=value (repeatable; see `ibkr-cli describe <tool>`)")
 	c.Flags().StringVar(&e.json, "args-json", "", "extra tool arguments as a JSON object")
 }
 
@@ -54,7 +54,7 @@ func (a *App) exec(cmd *cobra.Command, tool string, ex *extra, view View, o call
 	}
 	args, err := mcp.BuildArgs(t.InputSchema, append(pairs, exArgs...), exJSON)
 	if err != nil {
-		return usageErr("%v\nRun `ibkr describe %s` to see its parameters.", err, tool)
+		return usageErr("%v\nRun `ibkr-cli describe %s` to see its parameters.", err, tool)
 	}
 	res, err := a.callTool(ctx, t, args, o)
 	if err != nil {
@@ -264,7 +264,7 @@ func (a *App) perfCmd() *cobra.Command {
 func contractIDs(cmd *cobra.Command, args []string) error {
 	for _, v := range args {
 		if _, err := strconv.ParseInt(v, 10, 64); err != nil {
-			return usageErr("error: %q is not a contract id; find it with `ibkr search %s`\nUsage: %s", v, v, cmd.UseLine())
+			return usageErr("error: %q is not a contract id; find it with `ibkr-cli search %s`\nUsage: %s", v, v, cmd.UseLine())
 		}
 	}
 	return nil
@@ -350,12 +350,12 @@ func (a *App) themesCmd() *cobra.Command {
 			case company != "":
 				return a.exec(cmd, "get_company_themes", &ex, View{ListKeys: lk("linked_themes", "themes"), Cols: []string{"key", "name", "description"}}, callOpts{}, func(t mcp.Tool) []string { return []string{pk(t, "contract_id") + "=" + company} })
 			case selector == "" && len(ex.args) == 0 && ex.json == "":
-				return usageErr("error: give --selector (see `ibkr screener asset-classes`), --id <key> (from `ibkr topics`) or --company <contract_id>")
+				return usageErr("error: give --selector (see `ibkr-cli screener asset-classes`), --id <key> (from `ibkr-cli topics`) or --company <contract_id>")
 			}
 			return a.exec(cmd, "get_screener_themes", &ex, View{ListKeys: lk("themes")}, callOpts{}, selectorArg(&selector))
 		}}
 	c.Flags().StringVar(&selector, "selector", "", "screener asset-class selector")
-	c.Flags().StringVar(&id, "id", "", "theme key (from `ibkr topics`) for details")
+	c.Flags().StringVar(&id, "id", "", "theme key (from `ibkr-cli topics`) for details")
 	c.Flags().StringVar(&company, "company", "", "contract id: themes of this company")
 	ex.register(c)
 	return c
@@ -402,7 +402,7 @@ func (a *App) optionsCmd() *cobra.Command {
 	var minS, maxS, underlying, expiry, tclass string
 	var cex extra
 	chain := &cobra.Command{Use: "chain [expiration_id]", Short: "Option chain for one expiration (strikes with call/put contract ids)",
-		Long: "Give an expiration id from `options params`, or --underlying <id> --expiry YYYYMMDD to resolve it automatically.\nAlways bound strikes with --min/--max around the spot price. Quote contracts with `ibkr quote <call_contract_id>`.",
+		Long: "Give an expiration id from `options params`, or --underlying <id> --expiry YYYYMMDD to resolve it automatically.\nAlways bound strikes with --min/--max around the spot price. Quote contracts with `ibkr-cli quote <call_contract_id>`.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			expID := ""
@@ -467,7 +467,7 @@ func (a *App) resolveExpiration(cmd *cobra.Command, underlying, date, tclass, ty
 		match = append(match, em)
 	}
 	if len(match) == 0 {
-		return "", failErr("no expiration on %s for that underlying; run `ibkr options params %s`", date, underlying)
+		return "", failErr("no expiration on %s for that underlying; run `ibkr-cli options params %s`", date, underlying)
 	}
 	var pick map[string]any
 	for _, em := range match {
@@ -491,7 +491,7 @@ func (a *App) resolveExpiration(cmd *cobra.Command, underlying, date, tclass, ty
 	}
 	id := fmtValue(pick["id"])
 	if id == "-" {
-		return "", failErr("expiration entry had no id; use `ibkr options params` and pass the id")
+		return "", failErr("expiration entry had no id; use `ibkr-cli options params` and pass the id")
 	}
 	return id, nil
 }
@@ -507,7 +507,7 @@ func (a *App) screenerCmd() *cobra.Command {
 			RunE: func(cmd *cobra.Command, args []string) error {
 				return a.exec(cmd, tool, &ex, view, callOpts{}, selectorArg(&selector))
 			}}
-		cc.Flags().StringVar(&selector, "selector", "", "asset-class selector (see `ibkr screener asset-classes`)")
+		cc.Flags().StringVar(&selector, "selector", "", "asset-class selector (see `ibkr-cli screener asset-classes`)")
 		ex.register(cc)
 		return cc
 	}
@@ -520,7 +520,7 @@ func (a *App) screenerCmd() *cobra.Command {
 	}
 	var pex extra
 	var pmax int
-	preview := &cobra.Command{Use: "preview [key=value ...]", Short: "Preview a screener (arguments as key=value / --args-json; see `ibkr describe preview_screener`)", Args: cobra.ArbitraryArgs,
+	preview := &cobra.Command{Use: "preview [key=value ...]", Short: "Preview a screener (arguments as key=value / --args-json; see `ibkr-cli describe preview_screener`)", Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pex.args = append(append([]string{}, args...), pex.args...)
 			return a.exec(cmd, "preview_screener", &pex, View{ListKeys: lk("results", "rows", "matches")}, callOpts{}, maxResultsArg(&pmax))
@@ -701,7 +701,7 @@ func (a *App) alertCmd() *cobra.Command {
 	pass := func(use, short, tool, sum string) *cobra.Command {
 		var ex extra
 		cc := &cobra.Command{Use: use, Short: short, Args: cobra.ArbitraryArgs,
-			Long: short + "\nArguments are key=value pairs (typed from the tool schema) or --args-json. Run `ibkr describe " + tool + "` first.\ncreate and update also take active_hours=REGULAR|EXTENDED|OVERNIGHT|ALL.\nAlerts without an email are in-app only and visible in IBKR Desktop.",
+			Long: short + "\nArguments are key=value pairs (typed from the tool schema) or --args-json. Run `ibkr-cli describe " + tool + "` first.\ncreate and update also take active_hours=REGULAR|EXTENDED|OVERNIGHT|ALL.\nAlerts without an email are in-app only and visible in IBKR Desktop.",
 			RunE: func(cmd *cobra.Command, args []string) error {
 				ex.args = append(append([]string{}, args...), ex.args...)
 				return a.exec(cmd, tool, &ex, View{}, callOpts{summary: sum + " " + strings.Join(args, " ")}, nil)

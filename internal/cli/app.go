@@ -165,7 +165,7 @@ func (a *App) report(err error) int {
 	msg := err.Error()
 	for _, p := range []string{"unknown command", "required flag", "invalid argument", "accepts ", "requires at least", "unknown flag", "unknown shorthand", "flag needs an argument", "invalid "} {
 		if strings.HasPrefix(msg, p) {
-			fmt.Fprintln(a.Err, "error: "+msg+"\nRun `ibkr --help` for usage.")
+			fmt.Fprintln(a.Err, "error: "+msg+"\nRun `ibkr-cli --help` for usage.")
 			return ExitUsage
 		}
 	}
@@ -176,9 +176,9 @@ func (a *App) report(err error) int {
 // Root builds the command tree.
 func (a *App) Root() *cobra.Command {
 	root := &cobra.Command{
-		Use:           "ibkr",
+		Use:           "ibkr-cli",
 		Short:         "Token-lean command line for Interactive Brokers' MCP connector",
-		Long:          "ibkr talks to IBKR's public remote MCP connector and exposes it as short shell commands.\nStart with `ibkr connect`, then try `ibkr account`, `ibkr positions`, `ibkr quote <contract_id>`.\nAny tool the connector adds later works immediately via `ibkr tools`, `ibkr describe <tool>`, `ibkr call <tool> k=v`.",
+		Long:          "ibkr-cli talks to IBKR's public remote MCP connector and exposes it as short shell commands.\nStart with `ibkr-cli connect`, then try `ibkr-cli account`, `ibkr-cli positions`, `ibkr-cli quote <contract_id>`.\nAny tool the connector adds later works immediately via `ibkr-cli tools`, `ibkr-cli describe <tool>`, `ibkr-cli call <tool> k=v`.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -260,7 +260,7 @@ func suggest(names []string, q string) string {
 		}
 	}
 	if len(m) == 0 {
-		return " Run `ibkr tools` to list tools."
+		return " Run `ibkr-cli tools` to list tools."
 	}
 	if len(m) > 6 {
 		m = m[:6]
@@ -351,7 +351,7 @@ func (a *App) callTool(ctx context.Context, tool mcp.Tool, args map[string]any, 
 }
 
 func ambiguous(why string) error {
-	return &ExitErr{ExitAmbiguous, "outcome unknown: " + why + "\nThe order action may or may not have taken effect. NOT retrying. Check `ibkr orders --completed`, `ibkr order status <order_id>` and `ibkr trades` before doing anything else."}
+	return &ExitErr{ExitAmbiguous, "outcome unknown: " + why + "\nThe order action may or may not have taken effect. NOT retrying. Check `ibkr-cli orders --completed`, `ibkr-cli order status <order_id>` and `ibkr-cli trades` before doing anything else."}
 }
 
 // notSent reports errors that prove an order request was rejected unprocessed:

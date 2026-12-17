@@ -14,7 +14,7 @@ User docs mirrored to the GitHub wiki: yes, by `.github/workflows/wiki-sync.yml`
 
 | Layer | Path | Responsibility |
 |---|---|---|
-| Wiring | `cmd/ibkr/` | `main`: build the App, run, exit with its code |
+| Wiring | `cmd/ibkr-cli/` | `main`: build the App, run, exit with its code |
 | CLI | `internal/cli/` | cobra commands, safety gates, rendering of curated output |
 | MCP client | `internal/mcp/` | streamable-HTTP JSON-RPC client, tool cache, schema-driven argument coercion, read/write classification, snapshot diff |
 | Auth | `internal/auth/` | OAuth discovery, dynamic client registration, PKCE, loopback listener, refresh, revoke |
@@ -33,4 +33,4 @@ Dependency rule: each layer imports only layers below it; `internal/testfake` is
 
 ## Entry points
 
-`cmd/ibkr/main.go` builds an `App` (`internal/cli`), which builds an `mcp.Client` whose token source is `auth.Manager` over `secrets.Store`. A command resolves the tool schema (cache, else live `tools/list`), builds typed arguments, applies the safety gate by tool classification, calls the tool, and renders the trimmed result.
+`cmd/ibkr-cli/main.go` builds an `App` (`internal/cli`), which builds an `mcp.Client` whose token source is `auth.Manager` over `secrets.Store`. A command resolves the tool schema (cache, else live `tools/list`), builds typed arguments, applies the safety gate by tool classification, calls the tool, and renders the trimmed result.

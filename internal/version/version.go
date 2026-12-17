@@ -19,7 +19,7 @@ const (
 )
 
 // Line is the one-line build description.
-func Line() string { return fmt.Sprintf("ibkr %s (commit %s, built %s)", Version, Commit, Date) }
+func Line() string { return fmt.Sprintf("ibkr-cli %s (commit %s, built %s)", Version, Commit, Date) }
 
 // Compat is the provider compatibility line.
 func Compat() string {

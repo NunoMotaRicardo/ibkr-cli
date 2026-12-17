@@ -2,8 +2,8 @@
 
 ## Setup
 
-1. Install `ibkr` ([Install](Install.md)) so it is on the agent's `PATH`.
-2. Run `ibkr connect` yourself in a terminal.
+1. Install `ibkr-cli` ([Install](Install.md)) so it is on the agent's `PATH`.
+2. Run `ibkr-cli connect` yourself in a terminal.
 3. Install the skill:
    - **Claude Code**: `claude plugin marketplace add NunoMotaRicardo/nmr-plugins` then `claude plugin install ibkr-cli@nmr-plugins`
    - **Codex**: `codex plugin marketplace add NunoMotaRicardo/nmr-plugins` then `codex plugin add ibkr-cli@nmr-plugins`
@@ -22,12 +22,12 @@ Ask your agent in natural language, for example:
 
 ## What the agent does
 
-The skill tells the agent to prefer curated commands (`positions`, `quote`, ...), use `ibkr tools` / `describe` / `call` for anything else, show `Review link:` URLs verbatim, and stop for your confirmation before any state change (`--yes`). When a command exits 3 the agent asks you to run `ibkr connect` (it opens a browser, so the agent cannot do it).
+The skill tells the agent to prefer curated commands (`positions`, `quote`, ...), use `ibkr-cli tools` / `describe` / `call` for anything else, show `Review link:` URLs verbatim, and stop for your confirmation before any state change (`--yes`). When a command exits 3 the agent asks you to run `ibkr-cli connect` (it opens a browser, so the agent cannot do it).
 
 ## Tokens
 
-The skill is short and output is trimmed. Use `--json` only when the agent must parse values. If output looks outdated, `ibkr version --check` shows whether a newer release exists.
+The skill is short and output is trimmed. Use `--json` only when the agent must parse values. If output looks outdated, `ibkr-cli version --check` shows whether a newer release exists.
 
 ## Tool-specific notes
 
-The skill uses only the shell and is tool-neutral. Permission prompts and sandboxing differ per agent: allow `ibkr` and its network access to `api.ibkr.com`.
+The skill uses only the shell and is tool-neutral. Permission prompts and sandboxing differ per agent: allow `ibkr-cli` and its network access to `api.ibkr.com`.

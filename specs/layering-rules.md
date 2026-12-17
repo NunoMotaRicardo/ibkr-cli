@@ -1,7 +1,7 @@
 # Layering rules
 
 ```
-cmd/ibkr  ->  internal/cli  ->  internal/mcp  ->  internal/auth  ->  internal/secrets
+cmd/ibkr-cli  ->  internal/cli  ->  internal/mcp  ->  internal/auth  ->  internal/secrets
                                                                  ->  internal/config
                                   internal/version (leaf, used by cli)
 ```

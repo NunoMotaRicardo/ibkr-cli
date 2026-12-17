@@ -51,7 +51,7 @@ func (a *App) editWatchlist(cmd *cobra.Command, id, name string, add, remove []s
 	}
 	curName, current, ok := parseWatchlist(res.Data())
 	if !ok {
-		return failErr("cannot read every instrument of watchlist %s, so it was not changed (see `ibkr watchlist %s --raw`)", id, id)
+		return failErr("cannot read every instrument of watchlist %s, so it was not changed (see `ibkr-cli watchlist %s --raw`)", id, id)
 	}
 	if name == "" {
 		name = curName

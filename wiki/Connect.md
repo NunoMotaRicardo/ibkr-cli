@@ -1,10 +1,10 @@
 # Connect
 
-`ibkr connect` is a guided login. Run it yourself in a terminal: it opens your browser for the IBKR login and consent page. Agents should ask you to run it (exit code 3 means "not connected").
+`ibkr-cli connect` is a guided login. Run it yourself in a terminal: it opens your browser for the IBKR login and consent page. Agents should ask you to run it (exit code 3 means "not connected").
 
 ## Requirements
 
-An Interactive Brokers account with access to the IBKR MCP connector. You log in on IBKR's own page (2FA through the IBKR mobile app may be required). ibkr never sees your IBKR password.
+An Interactive Brokers account with access to the IBKR MCP connector. You log in on IBKR's own page (2FA through the IBKR mobile app may be required). ibkr-cli never sees your IBKR password.
 
 ## The eight steps
 
@@ -29,15 +29,15 @@ Every failure prints the cause and what to do.
 | `--manual` | headless/SSH: open the printed URL on any machine, then paste the URL your browser was redirected to (it may show a connection error; copy the address anyway) |
 | `--wait 10m` | how long to wait for the login |
 | `--port N` | fixed loopback port |
-| `--status` | same as `ibkr status` |
+| `--status` | same as `ibkr-cli status` |
 
 ## After connecting
 
-`ibkr status` shows scopes, token expiry, flow type and where credentials are stored. Tokens refresh automatically; if IBKR revoked access you get exit code 3 and need to run `ibkr connect` again.
+`ibkr-cli status` shows scopes, token expiry, flow type and where credentials are stored. Tokens refresh automatically; if IBKR revoked access you get exit code 3 and need to run `ibkr-cli connect` again.
 
 ## Disconnect
 
-`ibkr logout` revokes the tokens at IBKR and deletes local credentials. You can also revoke in Client Portal > Settings > Manage Third-Party Consents.
+`ibkr-cli logout` revokes the tokens at IBKR and deletes local credentials. You can also revoke in Client Portal > Settings > Manage Third-Party Consents.
 
 ## CI and automation
 

@@ -1,6 +1,6 @@
 # ibkr-cli
 
-`ibkr` connects AI agents and people to Interactive Brokers through IBKR's MCP connector with short, token-lean shell commands.
+`ibkr-cli` connects AI agents and people to Interactive Brokers through IBKR's MCP connector with short, token-lean shell commands.
 
 - [Install](Install.md)
 - [Connect](Connect.md): the guided login

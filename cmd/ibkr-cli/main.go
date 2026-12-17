@@ -1,4 +1,4 @@
-// Command ibkr is a token-lean CLI for Interactive Brokers' MCP connector.
+// Command ibkr-cli is a token-lean CLI for Interactive Brokers' MCP connector.
 package main
 
 import (

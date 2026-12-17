@@ -3,7 +3,7 @@
 Status: accepted (2026-11-21)
 
 ## Context
-One IBKR authorization covers one account, and `ibkr` stored a single credential slot, so a user with a live and a paper login (two IBKR users) could not use both. A test showed that a second `ibkr connect` under the same OAuth client name `ibkr-cli` revoked the first connection: IBKR replaces the consent when the same app connects again (verified for the same client name; see the update under Consequences for same-login accounts).
+One IBKR authorization covers one account, and `ibkr-cli` stored a single credential slot, so a user with a live and a paper login (two IBKR users) could not use both. A test showed that a second `ibkr-cli connect` under the same OAuth client name `ibkr-cli` revoked the first connection: IBKR replaces the consent when the same app connects again (verified for the same client name; see the update under Consequences for same-login accounts).
 
 ## Decision
 - A profile is one stored login. `default` is the pre-existing login with unchanged storage; named profiles get their own keyring user (`profile/<name>`), fallback file and tool cache.

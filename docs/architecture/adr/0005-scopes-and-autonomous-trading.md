@@ -8,7 +8,7 @@ Connector v1.2.1 added Autonomous Trading: with `mcp.orders.submit` (and the AUT
 
 ## Decision
 
-Default scopes are `mcp.read mcp.write`. `ibkr connect --allow-orders` adds `mcp.orders.submit`, explains the risk and requires the user to type `yes` in an interactive terminal. `ibkr status` shows the granted scopes and the flow type. Live-order tools are never hardcoded as available: `order ...` commands work only if the tools exist and otherwise explain the scope and flow needed.
+Default scopes are `mcp.read mcp.write`. `ibkr-cli connect --allow-orders` adds `mcp.orders.submit`, explains the risk and requires the user to type `yes` in an interactive terminal. `ibkr-cli status` shows the granted scopes and the flow type. Live-order tools are never hardcoded as available: `order ...` commands work only if the tools exist and otherwise explain the scope and flow needed.
 
 ## Consequences
 
