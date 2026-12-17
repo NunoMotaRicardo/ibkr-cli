@@ -41,7 +41,7 @@ The CLI never prompts when stdin is not a TTY. `connect` is the only command tha
 
 | Command | Behaviour |
 |---|---|
-| `connect [--allow-orders] [--no-browser] [--manual] [--wait D] [--port N] [--status]` | Guided 8-step wizard (see `auth.md`). `--status` = `status`. |
+| `connect [--allow-orders] [--scope mcp.x] [--no-browser] [--manual] [--wait D] [--port N] [--status]` | Guided 8-step wizard (see `auth.md`). `--status` = `status`. |
 | `status [--offline]` | server, connected, storage source, client registered, scopes, token expiry, refresh token presence, orders scope, tool cache age, flow type (calls `get_flow_type` unless `--offline`). Exit 3 when not connected. |
 | `logout` | revoke + delete credentials of the active profile. |
 | `profiles` | list profiles with `connected`/`not connected` and the storage source. Needs no profile selection. |

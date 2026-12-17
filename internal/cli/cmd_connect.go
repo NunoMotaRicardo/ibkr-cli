@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +20,7 @@ const totalSteps = 8
 
 type connectFlags struct {
 	allowOrders bool
+	extraScopes []string
 	noBrowser   bool
 	manual      bool
 	status      bool
@@ -44,6 +46,7 @@ func (a *App) connectCmd() *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&f.allowOrders, "allow-orders", false, "also request mcp.orders.submit (autonomous live orders)")
+	c.Flags().StringSliceVar(&f.extraScopes, "scope", nil, "also request this mcp.* scope the server advertises (repeatable; for scopes with no dedicated flag, e.g. mcp.orders.stage)")
 	c.Flags().BoolVar(&f.noBrowser, "no-browser", false, "do not open a browser; print the URL")
 	c.Flags().BoolVar(&f.manual, "manual", false, "headless mode: print the URL, then paste the redirected URL")
 	c.Flags().BoolVar(&f.status, "status", false, "same as ibkr status")
@@ -111,6 +114,30 @@ func (a *App) runConnect(ctx context.Context, f connectFlags) error {
 		}
 	} else {
 		fmt.Fprintln(a.Out, "  (live-order scope is off; add it with `ibkr connect --allow-orders`)")
+	}
+	if len(f.extraScopes) > 0 {
+		extra, err := checkExtraScopes(f.extraScopes)
+		if err != nil {
+			return a.stepFail(err.Error(), "use --allow-orders for mcp.orders.submit, and only mcp.* scope names otherwise.")
+		}
+		if !a.InTTY {
+			return a.stepFail("--scope needs an interactive terminal to confirm.", "run `ibkr connect --scope ...` yourself in a terminal.")
+		}
+		fmt.Fprintf(a.Out, "\n  WARNING: %s is not documented by IBKR; what it allows is unknown. Check the IBKR consent screen\n", strings.Join(extra, ", "))
+		fmt.Fprintln(a.Out, "  before approving, and revoke it if it grants more than you expect.")
+		ans, err := a.readLine("  Type \"yes\" to request it, anything else to skip it: ")
+		if err != nil {
+			return a.stepFail("could not read your answer.", "run in an interactive terminal.")
+		}
+		if strings.EqualFold(ans, "yes") {
+			for _, s := range extra {
+				if !scopesHave(scopes, s) {
+					scopes = append(scopes, s)
+				}
+			}
+		} else {
+			fmt.Fprintln(a.Out, "  Skipping the extra scope(s).")
+		}
 	}
 	fmt.Fprintf(a.Out, "  Requesting: %s\n", strings.Join(scopes, " "))
 
@@ -357,3 +384,22 @@ func (a *App) spinner(ctx context.Context, msg string, total time.Duration) func
 }
 
 var _ = mcp.ProtocolVersion
+
+var scopeNameRe = regexp.MustCompile(`^mcp\.[a-z]+(\.[a-z]+)*$`)
+
+// checkExtraScopes validates --scope values: mcp.* names only, and never the
+// live-order scope, which keeps its own flag and warning.
+func checkExtraScopes(in []string) ([]string, error) {
+	var out []string
+	for _, s := range in {
+		s = strings.TrimSpace(s)
+		switch {
+		case !scopeNameRe.MatchString(s):
+			return nil, fmt.Errorf("invalid scope %q: must look like mcp.name", s)
+		case s == "mcp.orders.submit":
+			return nil, fmt.Errorf("mcp.orders.submit enables autonomous trading and has its own flag")
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

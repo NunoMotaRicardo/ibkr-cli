@@ -24,7 +24,7 @@ Authorization code + PKCE (`S256`, 256-bit verifier) + random `state` + `resourc
 
 ## Scopes
 
-Default `mcp.read mcp.write`. `--allow-orders` adds `mcp.orders.submit` after the user types `yes` in an interactive terminal (non-interactive: refused, exit 1 with explanation).
+`--scope mcp.name` (repeatable) requests another scope the server advertises, after the user types `yes` in an interactive terminal; names must match `mcp.<name>`, and `mcp.orders.submit` is refused here (use `--allow-orders`). Default `mcp.read mcp.write`. `--allow-orders` adds `mcp.orders.submit` after the user types `yes` in an interactive terminal (non-interactive: refused, exit 1 with explanation).
 
 ## Storage
 

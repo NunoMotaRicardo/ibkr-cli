@@ -8,6 +8,9 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 ## [Unreleased]
 
 ### Added
+- `connect --scope mcp.name` requests an extra advertised scope after an interactive `yes` (for example `mcp.orders.stage`, which IBKR does not document). `mcp.orders.submit` still needs `--allow-orders`.
+
+### Added
 - `feedback <text>` sends feedback or a feature request to IBKR through `provide_customer_feedback`; it needs `--yes`.
 
 ## [0.4.0] - 2026-12-05

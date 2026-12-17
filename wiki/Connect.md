@@ -23,6 +23,7 @@ Every failure prints the cause and what to do.
 
 | Flag | Use |
 |---|---|
+| `--scope mcp.x` | also request another advertised scope (for example `mcp.orders.stage`, whose purpose IBKR does not document); needs an interactive `yes`; `mcp.orders.submit` stays behind `--allow-orders` |
 | `--allow-orders` | also request live-order access (read [Safety](Safety.md) first) |
 | `--no-browser` | print the URL instead of opening a browser |
 | `--manual` | headless/SSH: open the printed URL on any machine, then paste the URL your browser was redirected to (it may show a connection error; copy the address anyway) |

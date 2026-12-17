@@ -173,6 +173,23 @@ func TestConnectAllowOrdersNeedsTTY(t *testing.T) {
 	}
 }
 
+func TestConnectExtraScope(t *testing.T) {
+	f := fakeIBKR()
+	defer f.Close()
+	e := newEnv(t, f, false)
+	if c := e.run("connect", "--scope", "mcp.orders.stage"); c != 1 || !strings.Contains(e.err.String(), "interactive") {
+		t.Fatalf("non-interactive: code %d %s", c, e.err.String())
+	}
+	for _, bad := range []string{"orders", "mcp.orders.submit", "mcp.x;y", "MCP.read"} {
+		if _, err := checkExtraScopes([]string{bad}); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	if got, err := checkExtraScopes([]string{"mcp.orders.stage", " mcp.read "}); err != nil || len(got) != 2 || got[1] != "mcp.read" {
+		t.Errorf("valid scopes: %v %v", got, err)
+	}
+}
+
 func TestToolsDescribeAndCache(t *testing.T) {
 	f := fakeIBKR()
 	defer f.Close()
