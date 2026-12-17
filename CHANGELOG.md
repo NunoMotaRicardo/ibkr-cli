@@ -7,6 +7,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Changed
 - **BREAKING:** the binary is now `ibkr-cli` (was `ibkr`), which clashed with IBKR's Trader Workstation launcher on some machines. Install with `go install github.com/NunoMotaRicardo/ibkr-cli/cmd/ibkr-cli@latest`; release archives contain `ibkr-cli`. Stored logins, profiles and `IBKR_*` variables are unchanged, so no re-login is needed. Remove an old `ibkr` binary of this project from your PATH.
 
@@ -78,7 +80,8 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 - `ibkr tools --diff` / `--snapshot` against `specs/provider/tools-snapshot.json`; `ibkr version --check`.
 - Agent Skill `skills/ibkr` and plugin manifests for Claude Code, Cursor, Gemini CLI and Codex-compatible tools.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/NunoMotaRicardo/ibkr-cli/compare/v0.2.1...v0.2.2
