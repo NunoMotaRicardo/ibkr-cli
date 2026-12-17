@@ -39,6 +39,7 @@ New connector tools work through `call` immediately, before this CLI gets a cura
 | `watchlist create <name> --contracts ids`, `watchlist edit <id> --add/--remove/--name`, `watchlist delete <id>` | change |
 | `screener create k=v...`, `screener update <id> k=v...` (full replace), `screener delete <id>` | change |
 | `alerts`, `alert <id>` | read (alerts are visible in IBKR Desktop only) |
+| `feedback <text>` (sent to IBKR) | change |
 | `alert create k=v...`, `alert update k=v...` (full replace), `alert delete <id>...`, `alert status <id> on\|off` | change |
 | `instruction create --contract ID --side BUY --qty 1 ...` | create a reviewable order instruction (not a live order) and print its review link |
 | `instruction list`, `instruction delete <id>` | list / delete |

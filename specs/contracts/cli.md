@@ -101,6 +101,7 @@ Write commands (need `--yes`, else exit 4):
 | `watchlist edit <id> [--name N] [--add ids] [--remove ids]` | `get_watchlist` then `edit_watchlist` (full replace; aborts with exit 1 if any current instrument id cannot be read) |
 | `watchlist delete <id>` | `delete_watchlist` |
 | `alert create [k=v...]`, `alert update [k=v...]` | `create_alert`, `update_alert` |
+| `feedback <text>` | `provide_customer_feedback` (`feedback_text`) |
 | `alert delete <id>...`, `alert status <id> on\|off` | `delete_alert` (`ids`), `set_alert_status` (`ids`, `action` RESUME/PAUSE) |
 | `instruction create --contract ID --side S --qty N [...]` | `create_order_instruction` (reviewable instruction, NOT a live order; only valid when `ibkr flow` = REVIEW_AND_APPROVE; always prints `Review link:`) |
 | `instruction delete <id>` | `delete_order_instruction` |

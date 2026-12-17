@@ -31,7 +31,7 @@ Exit codes: 0 ok, 1 error, 2 usage, 3 not connected/expired (user runs `ibkr con
 - `screener create k=v...`, `screener update <id> k=v...` (replaces the definition; read it with `show`), `screener delete <id>`
 - `alert create k=v...`, `alert update k=v...`, `alert delete <id>...`, `alert status <id> on|off` (`alert update` replaces all settings) (alerts without an email are in-app only, visible in IBKR Desktop)
 - `instruction create --contract <id_ex> --side BUY|SELL --qty N [--type LIMIT|MARKET --price P --tif DAY|GTC|OVT|OND|OPG|ERL|EPD]`: reviewable, NOT live; only when `ibkr flow` = REVIEW_AND_APPROVE; prints `Review link:` which you must show the user. `instruction delete <id>`.
-- `call provide_customer_feedback ...` is a write.
+- `feedback <text>` sends free text to IBKR (needs `--yes`; tell the user what will be sent first).
 
 ## Live orders (opt-in, real money)
 - `order rules --contract <id_ex> --side BUY|SELL [--order-id ID] [--position-close]`

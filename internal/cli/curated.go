@@ -122,7 +122,7 @@ func (a *App) addCurated(root *cobra.Command) {
 		a.simple("balances", "Cash balances by currency", "get_account_balances", View{ListKeys: lk("balances", "currencies"), Cols: []string{"currency", "cash_balance", "settled_cash", "stock_market_value", "net_liquidation_value", "unrealized_pnl", "realized_pnl", "exchange_rate", "cash", "balance", "market_value", "total"}}),
 		a.simple("positions", "Open positions", "get_account_positions", View{ListKeys: lk("positions"), Cols: []string{"contract_description", "symbol", "description", "contract_id", "asset_class", "position", "quantity", "avg_price", "average_price", "avg_cost", "market_price", "last_price", "market_value", "unrealized_pnl", "realized_pnl", "currency"}}),
 		a.ordersCmd(), a.tradesCmd(),
-		a.watchlistsCmd(), a.watchlistCmd(), a.alertsCmd(), a.alertCmd(),
+		a.watchlistsCmd(), a.watchlistCmd(), a.alertsCmd(), a.alertCmd(), a.feedbackCmd(),
 		a.optionsCmd(), a.futuresCmd(), a.screenerCmd(), a.earningsCmd(), a.themesCmd(), a.topicsCmd(), a.companyCmd(),
 		a.perfCmd(),
 		a.simple("flow", "Show the order flow type (REVIEW_AND_APPROVE or AUTONOMOUS)", "get_flow_type", View{}),
@@ -670,6 +670,19 @@ func (a *App) watchlistCmd() *cobra.Command {
 		}}
 	dex.register(del)
 	c.AddCommand(create, edit, del)
+	return c
+}
+
+// feedbackCmd sends free text to IBKR (feature requests, feedback), so it is a gated write.
+func (a *App) feedbackCmd() *cobra.Command {
+	var ex extra
+	c := &cobra.Command{Use: "feedback <text>", Short: "Send feedback or a feature request to IBKR (needs --yes)", Args: minArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			text := strings.Join(args, " ")
+			return a.exec(cmd, "provide_customer_feedback", &ex, View{}, callOpts{summary: "send feedback to IBKR: " + text},
+				func(t mcp.Tool) []string { return []string{pk(t, "feedback_text") + "=" + text} })
+		}}
+	ex.register(c)
 	return c
 }
 

@@ -7,6 +7,9 @@ CLI change (flag or exit-code) bumps the minor version and is called out here.
 
 ## [Unreleased]
 
+### Added
+- `feedback <text>` sends feedback or a feature request to IBKR through `provide_customer_feedback`; it needs `--yes`.
+
 ## [0.4.0] - 2026-12-05
 
 ### Fixed

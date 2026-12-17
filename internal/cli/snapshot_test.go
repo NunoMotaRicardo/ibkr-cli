@@ -104,6 +104,7 @@ func TestCuratedCommandsMatchSnapshot(t *testing.T) {
 		{[]string{"alert", "5"}, "get_alert", m{"id": "5"}},
 		{[]string{"alert", "create", "symbol=A", "condition_type=LAST", "operator=GTE", "value=1", "--yes"}, "create_alert", nil},
 		{[]string{"alert", "update", "id=5", "symbol=A", "condition_type=LAST", "operator=GTE", "value=1", "--yes"}, "update_alert", nil},
+		{[]string{"feedback", "please", "add", "x", "--yes"}, "provide_customer_feedback", m{"feedback_text": "please add x"}},
 		{[]string{"alert", "delete", "5", "6", "--yes"}, "delete_alert", m{"ids": []any{"5", "6"}}},
 		{[]string{"alert", "status", "5", "off", "--yes"}, "set_alert_status", m{"ids": []any{"5"}, "action": "PAUSE"}},
 		{[]string{"instruction", "list"}, "get_order_instructions", nil},
